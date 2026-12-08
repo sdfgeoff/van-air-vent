@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 650" width="1080" height="650" role="img" aria-labelledby="t d">
+<title id="t">Camper vent with a 20-degree rain sightline</title><desc id="d">Right half-section, equal scales on both axes. The orange line joins the lid drip edge to the raised curb crest. Unobstructed, idealised flow sections are identified by letter.</desc>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#213438}.title{font-size:29px;font-weight:bold}.sub{font-size:16px}.lbl{font-size:15px}.n{font-size:16px;font-weight:bold}.guide{fill:none;stroke:#586970;stroke-width:1.25}.cut{stroke-width:.26;stroke-linejoin:round}.tag{font-weight:bold;font-size:13px;fill:white}</style>
+<rect width="1080" height="650" fill="#faf9f4"/><text x="44" y="47" class="title">Mushroom vent · 20° rain sightline</text>
+<text x="45" y="78" class="sub">Proposed half-section through a roof ridge, between mounting feet. Dimensions in mm.</text>
+<!-- Origin at fan axis / roof skin; uniform 9 px per mm. -->
+<g transform="translate(90 410) scale(9 -9)">
+<path d="M0 30 H80.2 Q85.4 30 85.4 24 V12.9 A1.4 1.4 0 0 0 82.6 12.9 V24 Q82.6 27.5 79.5 27.5 H0 Z" fill="#397575" stroke="#193f42" class="cut"/>
+<path d="M50 1.5 H70 V4 L53.6 6 Q52 6.3 53.7 7.3 L71.3 13.8 Q72 14.3 72 15.87 Q70.8 15.87 69.8 15.5 L50.7 9.6 Q48 8.8 48 6 V3.5 Q48 1.5 50 1.5 Z" fill="#d39c5f" stroke="#775227" class="cut"/>
+<path d="M50 0 H77.5 V7 H101 V6 H78.5 V-1 H50 Z" fill="#a6acaf" stroke="#586065" class="cut"/>
+<path d="M50 .15 H70 V1.4 H50 Z" fill="#766d62"/>
+<path d="M0 -2 V33" fill="none" stroke="#879395" stroke-width=".17" stroke-dasharray="1.1 .85"/>
+<path d="M72 15.87 L84 11.5 H72" fill="none" stroke="#ce541d" stroke-width=".35"/>
+<path d="M78.6 11.5 A5.4 5.4 0 0 1 78.925 13.347" fill="none" stroke="#ce541d" stroke-width=".23"/>
+<g fill="#ce541d"><circle cx="72" cy="15.87" r=".42"/><circle cx="84" cy="11.5" r=".42"/></g>
+<g fill="none" stroke="#28679a" stroke-width=".24" stroke-dasharray=".48 .32"><path d="M72 16.35 V27.5"/><path d="M72.1 14.9 H82.6"/><path d="M84 11.1 V7"/></g>
+</g>
+<text x="99" y="128" class="lbl">Fan axis</text><text x="286" y="132" class="lbl">Lid top 30 · underside 27.5</text>
+<text x="111" y="256" class="sub">Air passage</text><text x="111" y="280" class="lbl">Hub fairing and screen omitted</text>
+<path class="guide" d="M555 218 H656 L732 264"/><text x="406" y="223" class="lbl">Curb crest · z15.87</text>
+<path class="guide" d="M854 306 L888 279 H1030"/><text x="885" y="272" class="lbl">Drip edge · z11.50</text>
+<text x="723" y="336" style="fill:#b84613;font-size:18px;font-weight:bold">20°</text>
+<path class="guide" d="M563 430 L540 408"/><text x="565" y="439" class="lbl">Ø100 roof cut</text>
+<text x="865" y="374" class="lbl">7 mm roof ridge</text>
+<g fill="#28679a"><circle cx="738" cy="216" r="10"/><circle cx="784" cy="276" r="10"/><circle cx="846" cy="330" r="10"/></g>
+<g class="tag" text-anchor="middle"><text x="738" y="221" fill="white" style="fill:white">A</text><text x="784" y="281" style="fill:white">B</text><text x="846" y="335" style="fill:white">C</text></g>
+<path class="guide" d="M738 445 V458 M738 451 H846 M846 445 V458"/><text x="792" y="479" text-anchor="middle" class="lbl">12 mm radial run</text>
+<text x="45" y="511" class="n">Crest radius 72 · drip-edge radius 84 · vertical overlap 4.37</text>
+<path d="M45 531 H1035" stroke="#c4c9c4"/>
+<text x="45" y="559" class="n">A   Over crest   52.6 cm²</text><text x="380" y="559" class="n">B   Downward turn   51.5 cm²</text><text x="755" y="559" class="n">C   Outer exit   51.4 cm²</text>
+<text x="45" y="595" class="lbl">Areas are for the full circumference. C includes both roof ridges. Local clearance above the ridge is 4.5 mm.</text>
+<text x="45" y="622" class="lbl">Concept geometry. Supports, screen and rounded transitions still need a minimum-area check.</text></svg>

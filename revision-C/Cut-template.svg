@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+<title>Revision C roof aperture template • print at 100%</title><g font-family="DejaVu Sans,sans-serif" fill="#182b29">
+<text x="20" y="26" font-size="7">Roof exhaust C  /  aperture template</text>
+<text x="20" y="40" font-size="4">A4, actual size. Check the scale in both directions before use.</text>
+<circle cx="105" cy="132" r="67" fill="none" stroke="black" stroke-width=".22"/>
+<path d="M96 132h18m-9-9v18M105 87V72m-3 4 3-4 3 4" fill="none" stroke="#49615b" stroke-width=".45"/>
+<text x="109" y="80" font-size="3.5">Vehicle front</text><text x="77" y="161" font-size="5">Ø134 mm finished cut</text>
+<text x="20" y="220" font-size="4">Only the black circle is a roof cut. Deburr and protect its edge.</text>
+<text x="20" y="229" font-size="4">Clamp hardware passes through this aperture. No bolt holes in skin.</text>
+<path d="M30 252h100m-100-3v6m100-6v6M185 80v100m-3-100h6m-6 100h6" fill="none" stroke="black" stroke-width=".35"/>
+<text x="61" y="262" font-size="4">100 mm scale check</text><text transform="translate(193 153)rotate(-90)" font-size="4">100 mm scale check</text>
+</g></svg>

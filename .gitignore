@@ -1,0 +1,15 @@
+*
+!*/
+!.gitignore
+!*.py
+!*.md
+!*.svg
+!*.FCStd
+!*.step
+!*.txt
+reference/*
+!reference/README.txt
+**/__pycache__/
+**/visual/
+**/print/
+**/fit-sample/

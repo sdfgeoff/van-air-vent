@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="760" viewBox="0 0 1240 760" role="img" aria-labelledby="title desc"><title id="title">Removable curb-mounted flyscreen for the intake vent</title><desc id="desc">Section through a curb crest, plan of the removable mesh carrier, and mounting-pilot detail. The carrier seats in a rebate and lifts out after the lid is removed.</desc>
+<defs><pattern id="weave" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#f5f8f5"/><path d="M0 0H7M0 0V7" stroke="#839b9f" stroke-width=".85"/></pattern><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#8e5366"/></marker></defs>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#223b3d}.title{font-size:31px;font-weight:bold}.sub{font-size:16px}.head{font-size:21px;font-weight:bold}.lab{font-size:16px}.fine{font-size:14px}.line{stroke:#52676a;stroke-width:1.4;fill:none}.edge{stroke:#354e4e;stroke-width:1.7;stroke-linejoin:round}</style>
+<rect width="1240" height="760" fill="#faf9f4"/><text x="38" y="47" class="title">Intake vent · removable curb-mounted flyscreen</text><text x="40" y="78" class="sub">Concept for the vertical-skirt lid. Enlarged details; dimensions and airflow still to be checked.</text>
+<path d="M735 108V658" stroke="#d2d8d2"/><text x="38" y="132" class="head">1   Section through the outer edge</text>
+<text x="42" y="161" class="fine">OUTSIDE / RAIN</text><text x="549" y="161" class="fine">TOWARD FAN AXIS →</text>
+<!-- Left is outside; the cap and curb follow the revision T section. -->
+<path d="M63 308V259Q63 251 70 244L117 197Q122 192 132 192H700V211H135L83 263V308Q73 321 63 308Z" fill="#528681" class="edge"/>
+<path d="M68 419H207V405Q225 401 235 380L240 350Q241 343 247 340L248 299Q248 294 253 294H266V308H310L332 318Q432 363 499 369Q520 372 525 393V419H501V411H213V432H68Z" fill="#cd9b62" class="edge"/>
+<!-- independent removable annulus, seated on continuous soft bedding -->
+<rect x="268" y="303" width="41" height="5" rx="2" fill="#384745"/>
+<path d="M267 301V291H301L311 295V303H270Z" fill="#ab647c" class="edge"/>
+<path d="M285 290Q292 282 300 289L305 292H285Z" fill="#6b4252"/>
+<path d="M292 290H697" stroke="#47646a" stroke-width="2" stroke-dasharray="4 2"/>
+<path d="M277 282V242" stroke="#8e5366" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="295" y="244" class="fine">Lift ring after removing lid</text>
+<text x="386" y="271" class="lab">304 mesh bonded to ring</text><path class="line" d="M386 275H345L299 289"/>
+<text x="400" y="325" class="lab">Removable carrier</text><path class="line" d="M395 321H361L308 298"/>
+<text x="419" y="352" class="lab">Thin compressible perimeter seal</text><path class="line" d="M414 348H386L304 306"/>
+<text x="65" y="365" class="lab">Rain crest</text><path class="line" d="M147 360H180L246 296"/>
+<text x="66" y="454" class="fine">The carrier sits on a step inside the crest. Its seal closes the insect bypass around the rim.</text>
+<text x="38" y="502" class="head">2   Section through one lid mounting point</text>
+<path d="M95 519H179V550H163V561H111V550H95Z" fill="#528681" class="edge"/>
+<path d="M88 615V580H111V564H125V551H149V564H163V580H185V615Z" fill="#cd9b62" class="edge"/>
+<path d="M134 535H140V595H134Z" fill="#576168"/>
+<path d="M47 568H99 M175 568H246" stroke="#47646a" stroke-width="2" stroke-dasharray="4 2"/>
+<path d="M94 566L110 561V566L98 572Z M164 561L181 566L177 572L164 566Z" fill="#ab647c" stroke="#694454"/>
+<text x="265" y="546" class="lab">Reinforce the four mesh holes with flexible collars.</text>
+<text x="265" y="573" class="lab">Each slips over a locating pilot and seals around it.</text>
+<text x="265" y="600" class="lab">The screw still clamps the boss against its hard stop.</text>
+<text x="760" y="132" class="head">3   Carrier lifted out · top view</text>
+<circle cx="970" cy="355" r="164" fill="#ab647c" class="edge"/><circle cx="970" cy="355" r="154" fill="url(#weave)" class="edge"/>
+<circle cx="970" cy="355" r="54" fill="#ab647c" class="edge"/><circle cx="970" cy="355" r="47" fill="#faf9f4" class="edge"/>
+<circle cx="1067" cy="355" r="17" fill="#ab647c" class="edge"/><circle cx="1067" cy="355" r="12" fill="#faf9f4" class="edge"/><circle cx="873" cy="355" r="17" fill="#ab647c" class="edge"/><circle cx="873" cy="355" r="12" fill="#faf9f4" class="edge"/><circle cx="970" cy="258" r="17" fill="#ab647c" class="edge"/><circle cx="970" cy="258" r="12" fill="#faf9f4" class="edge"/><circle cx="970" cy="452" r="17" fill="#ab647c" class="edge"/><circle cx="970" cy="452" r="12" fill="#faf9f4" class="edge"/><g transform="rotate(30 970 355)"><rect x="958" y="182" width="24" height="18" rx="4" fill="#ab647c" stroke="#694454" stroke-width="2"/></g><g transform="rotate(150 970 355)"><rect x="958" y="182" width="24" height="18" rx="4" fill="#ab647c" stroke="#694454" stroke-width="2"/></g><g transform="rotate(270 970 355)"><rect x="958" y="182" width="24" height="18" rx="4" fill="#ab647c" stroke="#694454" stroke-width="2"/></g><text x="970" y="353" class="fine" text-anchor="middle">Fairing</text><text x="970" y="371" class="fine" text-anchor="middle">opening</text>
+<text x="768" y="550" class="lab">A soft inner lip wipes against the fairing.</text>
+<text x="768" y="577" class="lab">It releases as the tapered fairing lifts out.</text>
+<text x="768" y="613" class="fine">Three spring tabs retain the ring against its seal.</text>
+<path d="M38 665H1200" stroke="#c9d1cb"/><text x="40" y="698" class="lab">Service: undo the four lid screws from the cabin, lift the lid from above, release the tabs, then lift the carrier by its rim.</text>
+<text x="40" y="726" class="lab">The adhesive stays on the removable assembly. The roof clamp, bedding and curb stay in place.</text></svg>

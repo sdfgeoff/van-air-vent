@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297"><title>Vent D full scale half-template</title>
+<g fill="none" stroke="black" stroke-width=".22">
+<path d="M24 81.5a67 67 0 0 1 0 134"/>
+<path d="M24 23V274" stroke-dasharray="2 2"/>
+<path d="M19 45h10m-5-5v10m-5 202h10m-5-5v10M19 148.5h10"/>
+<circle cx="136.713302966377" cy="195.18737874854094" r="2.75"/><path d="M132.713302966377 195.18737874854094h8m-4 -4v8"/><circle cx="70.68737874854097" cy="261.213302966377" r="2.75"/><path d="M66.68737874854097 261.213302966377h8m-4 -4v8"/><circle cx="70.68737874854098" cy="35.78669703362303" r="2.75"/><path d="M66.68737874854098 35.78669703362303h8m-4 -4v8"/><circle cx="136.71330296637694" cy="101.81262125145898" r="2.75"/><path d="M132.71330296637694 101.81262125145898h8m-4 -4v8"/><path d="M58 267h100m-100-2v4m100-4v4M182 92v100m-2-100h4m-4 100h4"/></g>
+<g font-family="DejaVu Sans,sans-serif" fill="#203635">
+<text x="42" y="14" font-size="6">D   /   Roof drilling template</text>
+<text x="45" y="23" font-size="3.7">A4 at 100%. Check both 100 mm rules.</text>
+<text x="31" y="145" font-size="4">Air opening Ø134</text>
+<text x="31" y="155" font-size="3.5">Eight holes Ø5.5</text><text x="31" y="161" font-size="3.5">Pitch circle Ø244</text>
+<text x="42" y="277" font-size="3.5">Print twice. Trim to the dashed centreline and rotate one half</text>
+<text x="42" y="283" font-size="3.5">180° around the centre mark. Align the crosses and check fit</text>
+<text x="42" y="289" font-size="3.5">against the printed tray before transferring to a test panel.</text></g></svg>
