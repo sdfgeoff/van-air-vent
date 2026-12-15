@@ -1,0 +1,80 @@
+"""Voxelize the assembled FreeCAD solids. Cell codes: air, solid, fan disk."""
+
+import json
+import sys
+from pathlib import Path
+
+import FreeCAD as App
+import MeshPart
+import numpy as np
+from vtkmodules.util.numpy_support import vtk_to_numpy
+from vtkmodules.vtkImagingStencil import (
+    vtkImageStencilToImage,
+    vtkPolyDataToImageStencil,
+)
+from vtkmodules.vtkIOGeometry import vtkSTLReader
+
+out = Path(sys.argv[1])
+out.mkdir(exist_ok=True, parents=True)
+dx = float(sys.argv[2])
+nx, ny, nz = [round(length / dx) for length in (320, 420, 160)]
+origin = [-(nx - 1) * dx / 2, -175 + dx / 2, -52 + dx / 2]
+z, y, x = np.ogrid[:nz, :ny, :nx]
+x = origin[0] + dx * x
+y = origin[1] + dx * y
+z = origin[2] + dx * z
+r = np.hypot(x, y)
+mask = np.zeros((nz, ny, nx), dtype=np.uint8)
+# Roof and bedding layer: close the sheet even on a mesh coarser than the sheet.
+roof = (z >= -dx / 2) & (z < 1.5)
+mask[np.broadcast_to(roof & (r >= 50), mask.shape)] = 1
+for side in (-1, 1):
+    ridge = (side * x >= 77.5) & (side * x <= 102.5) & (z >= 0) & (z < 7)
+    mask[np.broadcast_to(ridge, mask.shape)] = 1
+doc = App.openDocument(str(Path("../revision-W/Vent-W.FCStd").resolve()))
+for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenGuard"):
+    stl = out / (name + ".stl")
+    MeshPart.meshFromShape(
+        Shape=doc.getObject(name).Shape, LinearDeflection=0.08, AngularDeflection=0.14
+    ).write(str(stl))
+    read = vtkSTLReader()
+    read.SetFileName(str(stl))
+    stencil = vtkPolyDataToImageStencil()
+    stencil.SetInputConnection(read.GetOutputPort())
+    stencil.SetOutputOrigin(*origin)
+    stencil.SetOutputSpacing(dx, dx, dx)
+    stencil.SetOutputWholeExtent(0, nx - 1, 0, ny - 1, 0, nz - 1)
+    image = vtkImageStencilToImage()
+    image.SetInputConnection(stencil.GetOutputPort())
+    image.SetInsideValue(1)
+    image.SetOutsideValue(0)
+    image.SetOutputScalarTypeToUnsignedChar()
+    image.Update()
+    solid = (
+        vtk_to_numpy(image.GetOutput().GetPointData().GetScalars()).reshape(mask.shape)
+        > 0
+    )
+    if name == "Curb" and "--undercut" in sys.argv:
+        # Hypothetical outer-wall recess; preserve crest, flange and screen seat.
+        phase = np.clip((z - 5) / 10, 0, 1)
+        limit = 71.5 - 3 * np.sin(np.pi * phase) ** 2
+        solid &= ~((z > 5) & (z < 15) & (r > limit))
+    mask[solid] = 1
+# Seal screw passages occupied by installed hardware.
+for rr, count, lo, hi in [(62.5, 8, -11, 7), (42.5, 4, 2.55, 18), (0, 1, 2.55, 18)]:
+    for theta in np.arange(count) * 2 * np.pi / count:
+        mask[
+            (np.hypot(x - rr * np.cos(theta), y - rr * np.sin(theta)) < 3)
+            & (z >= lo)
+            & (z <= hi)
+        ] = 1
+# Generic actuator annulus; no proprietary impeller geometry. Seal fan frame to mount.
+frame = (np.maximum(abs(x), abs(y)) <= 60) & (r >= 56)
+mask[(frame | (r < 21)) & (z >= -38) & (z < -10.5)] = 1
+disk = (z >= -26) & (z < -26 + dx)
+mask[(r >= 21) & (r < 56) & disk & (mask == 0)] = 2
+mask.tofile(out / "mask.bin")
+(out / "grid.json").write_text(
+    json.dumps({"nx": nx, "ny": ny, "nz": nz, "origin": origin, "dx": dx})
+)
+print(nx, ny, nz, "solid fraction", np.mean(mask == 1), "disk cells", np.sum(mask == 2))
