@@ -10,12 +10,13 @@ from vtkmodules.vtkImagingStencil import (
 )
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 
+from case_parts import installed_stls
 from results import load
 
 
 def solid_section(folder, x, y, z):
     solid = np.zeros((len(y), len(x)), dtype=bool)
-    for part in folder.glob("*.stl"):
+    for part in installed_stls(folder):
         read = vtkSTLReader()
         read.SetFileName(str(part))
         stencil = vtkPolyDataToImageStencil()

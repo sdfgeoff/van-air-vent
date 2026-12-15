@@ -14,6 +14,7 @@ from vtkmodules.vtkImagingStencil import (
 )
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 
+from case_parts import installed_stls
 from channel_results import outline
 from horizontal_slice import horizontal
 from results import load
@@ -92,7 +93,7 @@ def lip_check():
 
 def cad_yz(folder, x, y, z):
     solid = np.zeros((len(z), len(y)), dtype=bool)
-    for path in folder.glob("*.stl"):
+    for path in installed_stls(folder):
         r = vtkSTLReader()
         r.SetFileName(str(path))
         st = vtkPolyDataToImageStencil()

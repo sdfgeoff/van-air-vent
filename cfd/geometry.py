@@ -15,6 +15,7 @@ from vtkmodules.vtkImagingStencil import (
 )
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 
+from case_parts import PART_NAMES
 from wall_links import write_links
 
 out = Path(sys.argv[1])
@@ -38,13 +39,44 @@ mask = np.zeros((nz, ny, nx), dtype=np.uint8)
 # Roof and bedding layer: close the sheet even on a mesh coarser than the sheet.
 roof = (z >= -dx / 2) & (z < 1.5)
 mask[np.broadcast_to(roof & (r >= 50), mask.shape)] = 1
+heading = 90 if "--crosswind" in sys.argv else 45 if "--quartering" in sys.argv else 0
+angle_rad = np.radians(heading)
+cross_axis = x * np.cos(angle_rad) + y * np.sin(angle_rad)
+along_axis = -x * np.sin(angle_rad) + y * np.cos(angle_rad)
 for side in (-1, 1):
-    ridge = (side * x >= 77.5) & (side * x <= 102.5) & (z >= 0) & (z < 7)
+    ridge = (
+        (side * cross_axis >= 77.5) & (side * cross_axis <= 102.5) & (z >= 0) & (z < 7)
+    )
     mask[np.broadcast_to(ridge, mask.shape)] = 1
 printed = np.zeros_like(mask, dtype=bool)
 stls = []
 doc = App.openDocument(str(Path("../revision-W/Vent-W.FCStd").resolve()))
-for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenGuard"):
+shield = next(
+    (
+        option
+        for option in (
+            "--shield6",
+            "--shield12",
+            "--side-open",
+            "--baffle",
+            "--canopy",
+            "--swept",
+            "--swept-short",
+            "--wind-ring",
+            "--guard-flare",
+        )
+        if option in sys.argv
+    ),
+    None,
+)
+extension = {
+    "--shield6": 6.0,
+    "--shield12": 12.0,
+    "--side-open": 10.0,
+    "--baffle": 24.0,
+    "--canopy": 24.0,
+}.get(shield, 0.0)
+for name in PART_NAMES:
     stl = out / (name + ".stl")
     shape = doc.getObject(name).Shape
     if name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
@@ -86,7 +118,7 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
             assert shape.isValid() and len(shape.Solids) == 1
             shape.exportStep(str(out / "Smooth-Curb.step"))
     if name == "Lid" and (
-        {"--round-lid", "--full-round-lid", "--flared-lid"} & set(sys.argv)
+        shield or {"--round-lid", "--full-round-lid", "--flared-lid"} & set(sys.argv)
     ):
         import math
 
@@ -104,20 +136,31 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
                 for a in (0, math.pi / 8, math.pi / 4)
             ]
 
-        flare = "--flared-lid" in sys.argv
-        if "--full-round-lid" in sys.argv or flare:
+        flare = "--flared-lid" in sys.argv or shield == "--guard-flare"
+        if "--full-round-lid" in sys.argv or flare or shield:
             # Quarter circles tangent to both the top and the vertical skirt.
             join = 70.0
 
             angle = math.radians(18) if flare else 0.0
 
-            def quarter(radius, top, start_angle):
+            def quarter(radius, top, start_angle, offset):
                 return [
-                    v(71 + radius * math.cos(t), top - radius + radius * math.sin(t))
+                    v(
+                        71 + offset + radius * math.cos(t),
+                        top - radius + radius * math.sin(t),
+                    )
                     for t in (start_angle, (start_angle + math.pi / 2) / 2, math.pi / 2)
                 ]
 
-            outer, inner = quarter(14.4, 30.0, angle), quarter(11.6, 27.5, angle)
+            outer, inner = (
+                quarter(14.4, 30.0, angle, extension),
+                quarter(11.6, 27.5, angle, extension),
+            )
+            if shield == "--side-open":
+                outer, inner = (
+                    quarter(9.4, 30.0, 0.0, extension + 5.0),
+                    quarter(6.6, 27.5, 0.0, extension + 5.0),
+                )
             start, end = v(join, 30), v(join, 27.5)
             filename = "Full-Round-Lid.step"
         else:
@@ -128,6 +171,19 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
             start, end = v(80, 85.1071 + 21.8771 - 80), v(80, 82.6 + 20.68 - 80)
         a, b = v(85.4, 12.9), v(82.6, 12.9)
         bottom = v(84, 11.5)
+        if shield:
+            # Larger circumference permits a lower circular drip edge above the ridges.
+            a, b = v(85.4 + extension, 11.9), v(82.6 + extension, 11.9)
+            bottom = v(84 + extension, 10.5)
+            filename = "Shield-Lid.step"
+            if shield == "--side-open":
+                a, b = v(85.4 + extension, 3.4), v(82.6 + extension, 3.4)
+                bottom = v(84 + extension, 2.0)
+                filename = "Side-opening-Lid.step"
+        if shield in ("--baffle", "--canopy"):
+            a, b = v(85.4 + extension, 14.4), v(82.6 + extension, 14.4)
+            bottom = v(84 + extension, 13.0)
+            filename = "Baffled-Lid.step" if shield == "--baffle" else "Canopy-Lid.step"
         if flare:
             # Parallel tangents to the crown join a rolled tip at the old drip height.
             c, s = math.cos(angle), math.sin(angle)
@@ -149,14 +205,118 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
                 Part.makeLine(end, start),
             ]
         )
+        if shield in ("--swept", "--swept-short"):
+            # Low-angle crown ending in a small rounded drip. The last crown
+            # segment follows the windward ramp all the way to the rim.
+            radius = 99 if shield == "--swept" else 90
+            end_r = radius - 1.35
+
+            def ramp(start_z, end_z, join, end_r):
+                curve = Part.BezierCurve()
+                curve.setPoles(
+                    [
+                        v(join, start_z),
+                        v(join + 8, start_z),
+                        v(end_r - 5, end_z + 3),
+                        v(end_r, end_z),
+                    ]
+                )
+                return curve.toShape()
+
+            top = ramp(30, 14.4, join, end_r)
+            lower = ramp(27.5, 11.9, join, end_r)
+            lower.reverse()
+            section = Part.Wire(
+                [
+                    top,
+                    Part.Arc(
+                        v(end_r, 14.4), v(radius, 13.15), v(end_r, 11.9)
+                    ).toShape(),
+                    lower,
+                    Part.makeLine(v(join, 27.5), v(join, 30)),
+                ]
+            )
+            filename = "Swept-Lid.step"
         ring = Part.Face(section).revolve(V(), V(0, 0, 1), 360)
         shape = (
             shape.common(Part.makeCylinder(join, 60, V(0, 0, -20)))
             .fuse(ring)
             .removeSplitter()
         )
+        if shield == "--baffle":
+            # A continuous second drip interrupts the underside water film.
+            # The tapered root prints from the inverted lid with no free bridge.
+            points = [v(82.5, 27.6), v(86, 24.5), v(87, 14.4)]
+            edges = [Part.makeLine(a, b) for a, b in itertools.pairwise(points)]
+            edges.append(Part.Arc(points[-1], v(88, 13.4), v(89, 14.4)).toShape())
+            points = [v(89, 14.4), v(90, 24.5), v(93.5, 27.6), v(82.5, 27.6)]
+            edges.extend(Part.makeLine(a, b) for a, b in itertools.pairwise(points))
+            baffle = Part.Face(Part.Wire(edges)).revolve(V(), V(0, 0, 1), 360)
+            shape = shape.fuse(baffle).removeSplitter()
+        if shield == "--side-open":
+            # Cut a parabola across the lower skirt: two sheltered ends and two
+            # taller side openings. Reverse mounting gives the same geometry.
+            span = 110.0
+            peak = 6.0 + 13.5 * (span / (84.0 + extension)) ** 2
+            edge = Part.BezierCurve()
+            edge.setPoles(
+                [V(-span, -110, peak), V(0, -110, 12.0 - peak), V(span, -110, peak)]
+            )
+            corners = [
+                V(span, -110, peak),
+                V(span, -110, -10),
+                V(-span, -110, -10),
+                V(-span, -110, peak),
+            ]
+            section = Part.Wire(
+                [
+                    edge.toShape(),
+                    *[Part.makeLine(a, b) for a, b in itertools.pairwise(corners)],
+                ]
+            )
+            shape = shape.cut(Part.Face(section).extrude(V(0, 220, 0))).removeSplitter()
+            rim = [
+                e
+                for e in shape.Edges
+                if e.Length > 200 and e.BoundBox.ZMin < 6.1 and e.BoundBox.ZMax > 18.0
+            ]
+            assert len(rim) == 2, [(e.Length, e.BoundBox) for e in rim]
+            shape = shape.makeFillet(0.8, rim)
+        if shield in ("--wind-ring", "--guard-flare"):
+            # External ring sends incident wind up before it reaches the inlet.
+            # Eight narrow bridges connect the crown to the annular wind guard.
+            profile = [
+                v(109, 10.6),
+                v(112, 10.6),
+                v(103.5, 25),
+                v(100.5, 25),
+                v(109, 10.6),
+            ]
+            guard = Part.Face(Part.makePolygon(profile)).revolve(V(), V(0, 0, 1), 360)
+            bridge_profile = [
+                v(82, 19.3),
+                v(103.8, 21.4),
+                v(103.4, 24.4),
+                v(82, 22.3),
+                v(82, 19.3),
+            ]
+            bridge = Part.Face(Part.makePolygon(bridge_profile)).extrude(V(0, 2.8, 0))
+            bridge.translate(V(0, -1.4, 0))
+            for k in range(8):
+                spoke = bridge.copy()
+                spoke.rotate(V(), V(0, 0, 1), k * 45)
+                guard = guard.fuse(spoke)
+            shape = shape.fuse(guard).removeSplitter()
+            filename = (
+                "Wind-Guard-Lid.step"
+                if shield == "--wind-ring"
+                else "Guarded-Flare-Lid.step"
+            )
         assert shape.isValid() and len(shape.Solids) == 1
         shape.exportStep(str(out / filename))
+    if heading:
+        shape = shape.copy()
+        shape.rotate(App.Vector(), App.Vector(0, 0, 1), heading)
     stls.append(stl)
     MeshPart.meshFromShape(
         Shape=shape, LinearDeflection=0.08, AngularDeflection=0.14
@@ -187,14 +347,14 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
     mask[solid] = 1
 # Seal screw passages occupied by installed hardware.
 for rr, count, lo, hi in [(62.5, 8, -11, 7), (42.5, 4, 2.55, 18), (0, 1, 2.55, 18)]:
-    for theta in np.arange(count) * 2 * np.pi / count:
+    for theta in np.arange(count) * 2 * np.pi / count + angle_rad:
         mask[
             (np.hypot(x - rr * np.cos(theta), y - rr * np.sin(theta)) < 3)
             & (z >= lo)
             & (z <= hi)
         ] = 1
 # Generic actuator annulus; no proprietary impeller geometry. Seal fan frame to mount.
-frame = (np.maximum(abs(x), abs(y)) <= 60) & (r >= 56)
+frame = (np.maximum(abs(cross_axis), abs(along_axis)) <= 60) & (r >= 56)
 mask[(frame | (r < 21)) & (z >= -38) & (z < -10.5)] = 1
 disk = (z >= -26) & (z < -26 + dx)
 mask[(r >= 21) & (r < 56) & disk & (mask == 0)] = 2
@@ -202,6 +362,15 @@ if "--surface" in sys.argv:
     write_links(out, printed, mask, origin, dx, stls)
 mask.tofile(out / "mask.bin")
 (out / "grid.json").write_text(
-    json.dumps({"nx": nx, "ny": ny, "nz": nz, "origin": origin, "dx": dx})
+    json.dumps(
+        {
+            "nx": nx,
+            "ny": ny,
+            "nz": nz,
+            "origin": origin,
+            "dx": dx,
+            "heading_deg": heading,
+        }
+    )
 )
 print(nx, ny, nz, "solid fraction", np.mean(mask == 1), "disk cells", np.sum(mask == 2))

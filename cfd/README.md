@@ -165,3 +165,78 @@ The simulation variant uses an 18° outward skirt angle measured from vertical. 
 | 2.5 mm | 174.69 | 174.41 | 30.90 → 31.73 |
 
 The flare increases diameter from 170.8 to 173.93 mm. Both grids put the change in over-lid flow below 0.4%. The direction of change in inward roof flow agrees but the absolute figures are strongly grid-dependent. These air-only cases do not evaluate water ingress.
+
+### Wind ingress and the round external guard
+
+The design in `results/Vent-weather-ring-CAD.zip` adds an inclined wind guard around the flared lid. The outer ring rises from radius 112 mm at height 10.6 mm to radius 103.5 mm at height 25 mm. Eight 2.8 mm wide bridges join it to the lid. The cap is sealed and still reaches 30 mm. The clearances assume 7 mm high ridges bounding a 155 mm wide flat roof strip. The assembly uses the smooth-channel curb, revision W interior and the eight M4 roof screws on a 125 mm pitch circle. The ZIP contains STEP solids and bed-oriented print STLs. The ring requires supports when printing the lid upside down.
+
+The main comparison is the previous flared lid with and without this outer ring on the **same curb**. The results CSV treats local inward and outward flow at the roof separately. Inward is the integral of the negative part of the time-averaged vertical velocity through the 100 mm opening. Net outward equals outward minus inward. This metric can miss rapid flow reversals within the averaging window. The narrow domain includes the roof ridges and omits the solar panel, vehicle body and mesh resistance. The simulations use a generic annular pressure source for the fan and the same stationary annulus when switched off.
+
+To regenerate the selected headwind cases, run from `cfd/` with the solver built. Select `--crosswind` or `--quartering` on the geometry command to rotate the installation relative to the inlet wind. The quartering comparison uses the 2.5 mm grid.
+
+```sh
+for design in lid-flare guard-flare; do
+    opt=--flared-lid
+    if [ "$design" = guard-flare ]; then opt=--guard-flare; fi
+    for dx in 2.5 1.6; do
+        dir=runs/$design
+        steps=12287
+        cases=wind100
+        if [ "$dx" = 2.5 ]; then
+            dir=$dir-coarse
+            steps=8191
+            cases="wind100 wind50 wind20 intake outlet"
+        fi
+        PYTHONPATH=/usr/lib/freecad/lib python geometry.py "$dir" "$dx" --surface --smooth-channel "$opt"
+        python run.py "$dir" "$steps" $cases --surface
+    done
+done
+PYTHONPATH=/usr/lib/freecad/lib python weather_area.py runs/guard-flare
+python rain_screen.py runs/guard-flare > runs/guard-flare/rain.csv
+python rain_screen.py --spray runs/guard-flare >> runs/guard-flare/rain.csv
+python weather_metrics.py
+blender -b -P weather_export.py
+```
+
+For the paired section sheets, generate the reference and guarded 90° cases in
+`runs/ref-yaw` and `runs/guard-flare-yaw`, then run `python weather_study.py --sections`.
+The profile sheet also uses `runs/baffle-coarse` and `runs/guard-flare-coarse`.
+Alternative CAD shapes use `--shield6`, `--shield12`, `--canopy`, `--baffle`, `--swept-short`,
+`--swept`, `--wind-ring` or `--side-open` in place of the flared lid flag.
+The comparison with the stock W curb omits `--smooth-channel`.
+
+**Droplets.** Each 100 km/h fine-grid case releases 1,643 point droplets of each diameter
+(0.05, 0.1, 0.5 and 1.5 mm). Falling droplets start 130 mm upstream with the wind velocity
+and their still-air settling velocity. A separate sensitivity case launches spray from
+2 mm above the roof at 15 m/s horizontally and 0.5–7 m/s upward. These artificial launch
+distributions give comparable counts. They do not represent a measured rainfall rate.
+The integrator uses the mean 3D air velocity, gravity and spherical drag, tests each 25 µs
+segment against the CAD triangles, and stops at the first solid contact. Roof and ridge
+contacts use their analytical bounds. The three counters record entry within radius
+74 mm below height 24 mm near the outside of the curb, passage inside radius 62 mm above
+the curb crest and below the lid, and passage through the roof hole. The final column
+counts any particles still in the domain after 60 ms. Impacts can produce splash, films
+and subsequent dripping in service. These processes and gusts are outside this model.
+[Drag correlation](https://cpp.openfoam.org/v12/SchillerNaumann_8C_source.html)
+
+**CAD areas.** The OpenCascade check cuts axial, radial, diagonal and annular sections
+against the solids, fasteners and roof ridges. It also applies the nominal open fraction
+of the 0.70 mm aperture / 0.15 mm wire screen. The tightest sampled section measures
+50.71 cm² diagonally over the curb, the outlet at least 51.36 cm² in the radial sweep,
+and the upper opening around the wind guard 75.53 cm². Print tolerances and sealant
+intrusion can consume the small margin at the crest.
+
+The fine headwind run gives 29.9 → 4.8 m³/h inward at the roof, compared with
+37.9 → 16.6 on the coarse grid. The corresponding coarse-grid values at 20 and
+50 km/h are 7.8 → 3.9 and 18.8 → 8.4. In a fine-grid direct crosswind, the ring
+reduces inward flow from 2.76 to 0.13 m³/h while increasing net exhaust from 24
+to 90 m³/h. The ring can therefore produce substantial passive ventilation.
+These values characterize the modelled installation and grid sensitivity.
+
+For headwind rain near the **outer curb**, the corrected first-impact counts are
+542 → 416 in falling rain and 1,708 → 2,128 for upward roof spray, out of 6,572
+specified launches per lid in each case. Neither lid passed a tracked particle
+through the roof. An early preview accidentally included an inverted print STL
+in the tracer. The stored counts and both final fine-grid plots use the exact same
+installed-part list as the flow solver. Run `python weather_trails.py` for the
+matched droplet path illustration.
