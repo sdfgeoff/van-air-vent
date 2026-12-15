@@ -154,3 +154,14 @@ The secondary near-wall diagnostic samples longitudinal velocity at Z = 32 mm ov
 | 2.5 mm | 161.97 | 161.79 | 174.69 |
 
 Values are m³/h through the same over-lid window. The full quarter-round increased local over-lid flow by 7.4–7.9% versus the original. Reverse flow on the sampling patch diminished on both grids, but its area for the full round ranged from 0% on the coarse grid to 81% on the fine grid. These results do not resolve full flow attachment, total drag or rain rejection.
+
+## Flared drip edge on the full-round crown
+
+The simulation variant uses an 18° outward skirt angle measured from vertical. Both straight flanks are tangent to the crown and to the rounded tip. The minimum tip height is 11.5 mm and maximum lid height is 30 mm. Generate the two additional cases with the full-round study commands above, substituting `--flared-lid` for `--full-round-lid` and `lid-flare` for `lid-full`. Run `python flared_lid.py` to render paired sections and print the flow comparison.
+
+| Grid | Vertical skirt, over-lid m³/h | 18° flare, over-lid m³/h | Net inward roof flow, vertical → flared (m³/h) |
+|---|---:|---:|---:|
+| 1.6 mm | 171.87 | 171.30 | 5.34 → 7.79 |
+| 2.5 mm | 174.69 | 174.41 | 30.90 → 31.73 |
+
+The flare increases diameter from 170.8 to 173.93 mm. Both grids put the change in over-lid flow below 0.4%. The direction of change in inward roof flow agrees but the absolute figures are strongly grid-dependent. These air-only cases do not evaluate water ingress.

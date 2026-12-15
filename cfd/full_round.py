@@ -17,10 +17,15 @@ designs = [
 ]
 
 
-def profiles():
+def profiles(comparison=designs, destination=out / "Vent-full-round-profiles.png"):
     fig, ax = plt.subplots(figsize=(7.3, 4.5), layout="constrained")
     legend = []
-    for (name, folder), color in zip(designs, ["#ab5834", "#859aa2", "#007664"]):
+    for (name, folder), color in zip(
+        comparison,
+        ["#ab5834", "#007664"]
+        if len(comparison) == 2
+        else ["#ab5834", "#859aa2", "#007664"],
+    ):
         ax.add_collection(
             LineCollection(outline(folder / "Lid.stl", 0), colors=color, linewidths=1.7)
         )
@@ -34,7 +39,7 @@ def profiles():
         ylabel="Height above roof (mm)",
     )
     ax.legend(handles=legend, loc="lower right", fontsize=8)
-    fig.savefig(out / "Vent-full-round-profiles.png", dpi=175)
+    fig.savefig(destination, dpi=175)
     plt.close(fig)
 
 
@@ -53,9 +58,17 @@ def reverse_fraction(folder, half=False):
     return float((uy < 0).mean() * 100)
 
 
-def horizontal_top():
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4.8), layout="constrained", sharey=True)
-    for ax, (name, folder) in zip(axes, designs):
+def horizontal_top(
+    comparison=designs, destination=out / "Vent-full-round-horizontal.png"
+):
+    fig, axes = plt.subplots(
+        1,
+        len(comparison),
+        figsize=(4.4 * len(comparison), 4.8),
+        layout="constrained",
+        sharey=True,
+    )
+    for ax, (name, folder) in zip(axes, comparison):
         _, (x, y, z), _, field = load(folder, "wind100")
         k = np.argmin(abs(z - 32))
         xi = np.flatnonzero(abs(x) <= 55)
@@ -90,7 +103,7 @@ def horizontal_top():
         "Blue marks reverse flow. The orange box is the common patch used for comparison.",
         fontsize=10,
     )
-    fig.savefig(out / "Vent-full-round-horizontal.png", dpi=160)
+    fig.savefig(destination, dpi=160)
     plt.close(fig)
 
 

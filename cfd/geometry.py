@@ -85,7 +85,9 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
         if "--smooth-channel" in sys.argv:
             assert shape.isValid() and len(shape.Solids) == 1
             shape.exportStep(str(out / "Smooth-Curb.step"))
-    if name == "Lid" and ({"--round-lid", "--full-round-lid"} & set(sys.argv)):
+    if name == "Lid" and (
+        {"--round-lid", "--full-round-lid", "--flared-lid"} & set(sys.argv)
+    ):
         import math
 
         import Part
@@ -102,17 +104,20 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
                 for a in (0, math.pi / 8, math.pi / 4)
             ]
 
-        if "--full-round-lid" in sys.argv:
+        flare = "--flared-lid" in sys.argv
+        if "--full-round-lid" in sys.argv or flare:
             # Quarter circles tangent to both the top and the vertical skirt.
             join = 70.0
 
-            def quarter(radius, top):
+            angle = math.radians(18) if flare else 0.0
+
+            def quarter(radius, top, start_angle):
                 return [
                     v(71 + radius * math.cos(t), top - radius + radius * math.sin(t))
-                    for t in (0, math.pi / 4, math.pi / 2)
+                    for t in (start_angle, (start_angle + math.pi / 2) / 2, math.pi / 2)
                 ]
 
-            outer, inner = quarter(14.4, 30.0), quarter(11.6, 27.5)
+            outer, inner = quarter(14.4, 30.0, angle), quarter(11.6, 27.5, angle)
             start, end = v(join, 30), v(join, 27.5)
             filename = "Full-Round-Lid.step"
         else:
@@ -122,12 +127,22 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
             inner = bend(82.6, 20.68, 7.2)
             start, end = v(80, 85.1071 + 21.8771 - 80), v(80, 82.6 + 20.68 - 80)
         a, b = v(85.4, 12.9), v(82.6, 12.9)
+        bottom = v(84, 11.5)
+        if flare:
+            # Parallel tangents to the crown join a rolled tip at the old drip height.
+            c, s = math.cos(angle), math.sin(angle)
+            tip = (2.8 - 0.3 * s) / 2
+            cz = 11.5 + tip
+            cr = 71 + (14.4 - tip + (15.6 - cz) * s) / c
+            a, b = v(cr + tip * c, cz + tip * s), v(cr - tip * c, cz - tip * s)
+            bottom = v(cr, 11.5)
+            filename = "Flared-Lid.step"
         section = Part.Wire(
             [
                 Part.makeLine(start, outer[2]),
                 Part.Arc(*outer[::-1]).toShape(),
                 Part.makeLine(outer[0], a),
-                Part.Arc(a, v(84, 11.5), b).toShape(),
+                Part.Arc(a, bottom, b).toShape(),
                 Part.makeLine(b, inner[0]),
                 Part.Arc(*inner).toShape(),
                 Part.makeLine(inner[2], end),
