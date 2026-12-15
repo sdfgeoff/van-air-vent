@@ -85,6 +85,47 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
         if "--smooth-channel" in sys.argv:
             assert shape.isValid() and len(shape.Solids) == 1
             shape.exportStep(str(out / "Smooth-Curb.step"))
+    if name == "Lid" and "--round-lid" in sys.argv:
+        import math
+
+        import Part
+
+        V = App.Vector
+
+        def v(r, z):
+            return App.Vector(r, 0, z)
+
+        def bend(r, corner_z, radius):
+            center = r - radius, corner_z - radius * math.tan(math.pi / 8)
+            return [
+                v(center[0] + radius * math.cos(a), center[1] + radius * math.sin(a))
+                for a in (0, math.pi / 8, math.pi / 4)
+            ]
+
+        outer = bend(85.4, 85.1071 + 21.8771 - 85.4, 10.0)
+        inner = bend(82.6, 20.68, 7.2)
+        start, end = v(80, 85.1071 + 21.8771 - 80), v(80, 82.6 + 20.68 - 80)
+        a, b = v(85.4, 12.9), v(82.6, 12.9)
+        section = Part.Wire(
+            [
+                Part.makeLine(start, outer[2]),
+                Part.Arc(*outer[::-1]).toShape(),
+                Part.makeLine(outer[0], a),
+                Part.Arc(a, v(84, 11.5), b).toShape(),
+                Part.makeLine(b, inner[0]),
+                Part.Arc(*inner).toShape(),
+                Part.makeLine(inner[2], end),
+                Part.makeLine(end, start),
+            ]
+        )
+        ring = Part.Face(section).revolve(V(), V(0, 0, 1), 360)
+        shape = (
+            shape.common(Part.makeCylinder(80, 60, V(0, 0, -20)))
+            .fuse(ring)
+            .removeSplitter()
+        )
+        assert shape.isValid() and len(shape.Solids) == 1
+        shape.exportStep(str(out / "Rounded-Lid.step"))
     stls.append(stl)
     MeshPart.meshFromShape(
         Shape=shape, LinearDeflection=0.08, AngularDeflection=0.14

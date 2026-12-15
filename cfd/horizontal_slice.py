@@ -35,12 +35,16 @@ def solid_section(folder, x, y, z):
             .astype(bool)
         )
     # Hardware present in the simulation at this height (geometry.py).
-    for cx, cy in [(0, 0), (42.5, 0), (-42.5, 0), (0, 42.5), (0, -42.5)]:
+    for cx, cy in (
+        [(0, 0), (42.5, 0), (-42.5, 0), (0, 42.5), (0, -42.5)]
+        if 2.55 <= z <= 18
+        else []
+    ):
         solid |= np.hypot(x[None, :] - cx, y[:, None] - cy) < 3
     return solid
 
 
-def horizontal(designs, destination):
+def horizontal(designs, destination, height=9.6):
     fig, axes = plt.subplots(
         1,
         len(designs),
@@ -52,7 +56,7 @@ def horizontal(designs, destination):
     yy = np.arange(-100, 25.01, 0.2)
     for ax, (title, folder) in zip(axes, designs):
         g, (x, y, z), mask, f = load(folder, "wind100")
-        k = np.argmin(abs(z - 9.6))
+        k = np.argmin(abs(z - height))
         fluid = mask[k] != 1
         u, v = f[k, :, :, 0], f[k, :, :, 1]
         coords = np.array(
@@ -97,7 +101,7 @@ def horizontal(designs, destination):
             interpolation="nearest",
             zorder=4,
         )
-        for theta in (-np.pi / 4, -3 * np.pi / 4):
+        for theta in (-np.pi / 4, -3 * np.pi / 4) if height == 9.6 else ():
             ax.plot(
                 np.array([66, 84]) * np.cos(theta),
                 np.array([66, 84]) * np.sin(theta),
@@ -115,7 +119,7 @@ def horizontal(designs, destination):
     axes[0].set_ylabel("Along roof (mm)")
     fig.colorbar(im, ax=axes, shrink=0.72, label="Mean horizontal speed (m/s)")
     fig.suptitle(
-        "Horizontal CAD section at 9.6 mm  ·  100 km/h wind from below  ·  fan off",
+        f"Horizontal CAD section at {z[k]:.1f} mm  ·  100 km/h wind from below  ·  fan off",
         weight="bold",
     )
     fig.supxlabel(

@@ -1,6 +1,7 @@
 """Compute fluid-to-solid link crossings against the tessellated printed solids."""
 
 import numpy as np
+from vtkmodules.util.numpy_support import vtk_to_numpy
 from vtkmodules.vtkCommonCore import reference
 from vtkmodules.vtkCommonDataModel import vtkGenericCell, vtkStaticCellLocator
 from vtkmodules.vtkFiltersCore import vtkAppendPolyData
@@ -39,11 +40,24 @@ def write_links(folder, printed, mask, origin, dx, stls):
     fluid[[0, -1], :, :] = False
     fluid[:, [0, -1], :] = False
     fluid[:, :, [0, -1]] = False
+    # A link can enter and leave a thin part even when both centres are fluid.
+    # Collect a conservative one-link envelope around every input triangle.
+    poly = geometry.GetOutput()
+    triangles = vtk_to_numpy(poly.GetPolys().GetConnectivityArray()).reshape(-1, 3)
+    points = (vtk_to_numpy(poly.GetPoints().GetData()).astype(float) - origin) / dx
+    vertices = points[triangles]
+    dims = np.array(mask.shape[::-1])
+    lower = np.clip(np.ceil(vertices.min(axis=1) - 1 - 1e-6).astype(int), 0, dims)
+    upper = np.clip(np.floor(vertices.max(axis=1) + 1 + 1e-6).astype(int) + 1, 0, dims)
+    envelope = np.zeros(mask.shape, dtype=bool)
+    for (x0, y0, z0), (x1, y1, z1) in zip(lower, upper):
+        envelope[z0:z1, y0:y1, x0:x1] = True
+    near = fluid & envelope
     count = 0
     for pair, direction in enumerate(DIRECTIONS):
         for reverse in (0, 1):
             velocity = np.array(direction) * (1 - 2 * reverse)
-            hits = fluid & np.roll(printed, velocity[::-1], axis=(0, 1, 2))
+            hits = near & np.roll(printed | fluid, velocity[::-1], axis=(0, 1, 2))
             indices = np.argwhere(hits)
             begin = indices[:, ::-1] * dx + origin
             end = begin - velocity * dx

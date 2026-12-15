@@ -36,19 +36,24 @@ fn step(@builtin(global_invocation_id) id:vec3u){
  var diag=vec3f(0.);var off=vec3f(0.);
  for(var j=0u;j<19u;j++){
    let n=index(q-c[j]); var v=src[j*p.n+n];
-   if mask[n]==1u {
+   var code=0u;
+   if p.surface!=0u && j>0u {
+     let slot=j-1u;
+     code=(links[i*5u+slot/4u]>>(8u*(slot%4u)))&255u;
+   }
+   if mask[n]==1u || code!=0u {
      let opposite=select(j-1u,j+1u,j%2u==1u);
      let reflected=src[opposite*p.n+i];
      v=reflected;
      if p.surface!=0u {
-       let slot=j-1u;
-       let code=(links[i*5u+slot/4u]>>(8u*(slot%4u)))&255u;
        if code!=0u && code!=127u {
          // Linear Bouzidi interpolation. q is measured from the fluid centre.
          let distance=f32(code-1u)/252.;
          if distance<0.5 {
            let behind=index(q+c[j]);
-           if mask[behind]!=1u {
+           let back=opposite-1u;
+           let backwall=(links[i*5u+back/4u]>>(8u*(back%4u)))&255u;
+           if mask[behind]!=1u && backwall==0u {
              v=mix(src[opposite*p.n+behind],reflected,2.*distance);
            }
          } else {

@@ -50,7 +50,7 @@ A zero-head, zero-wind control returned exactly zero velocity and gauge pressure
 
 ## Curved CAD walls and lower channel
 
-The optional `--surface` solver uses the triangle intersection along each resolved fluid-to-solid lattice link on the printed parts. Distances are rounded to 1/252 of the link length. The compute shader uses those distances for stationary no-slip linear interpolated bounce-back. Short links with no second fluid cell, synthetic geometry such as the roof and fan, and missing intersections use the midpoint rule. Thin structures that sit entirely between fluid centres still require grid refinement. [Bouzidi, Firdaouss and Lallemand (2001)](https://doi.org/10.1063/1.1399290)
+The original curved-wall runs used the triangle intersection along each resolved fluid-to-solid lattice link on the printed parts. Distances are rounded to 1/252 of the link length. The compute shader uses those distances for stationary no-slip linear interpolated bounce-back. Short links with no second fluid cell, synthetic geometry such as the roof and fan, and missing intersections use the midpoint rule. The later thin-wall update below extends this to segments with fluid at both ends. [Bouzidi, Firdaouss and Lallemand (2001)](https://doi.org/10.1063/1.1399290)
 
 The lower channel is a CAD solid produced for this simulation. A revolved profile extends from 5 to 12 mm above the roof with a minimum radius of 66 mm. The channel ceiling sits 0.5 mm above the bottom of the lid. Its wall thickness and printability need a separate review before fabrication.
 
@@ -96,3 +96,36 @@ python smooth_channel.py
 ```
 
 Horizontal PNG sections now rasterize the tessellated CAD at the section elevation on a 0.2 mm display grid, including the screw cross sections. The underlying velocities still come from the 1.6 mm lattice. The interactive viewer uses its separately sampled solid mask. Sideways flow in the two measurement windows was 16.84 m³/h for the earlier lower channel and 17.07 m³/h for this blend. That difference has only been tested at one spacing.
+
+## Thin curb crest and outer lid corner
+
+Earlier wall preparation tested segments ending at solid lattice centres. Some segments crossed the narrow crest with air at both ends, which allowed the old solver to pass air through those links. Surface mode now checks segments near CAD triangles even when both centres are fluid, reflecting from the first hit in each direction. The short-link interpolation also checks the path to its backing cell. The regression in `check_wall_links.py` includes a plate 0.2 cells thick lying entirely between two fluid planes. It verifies both wall distances and a change in the GPU flow field. This treatment captures intersections along lattice links; smaller eddies and boundary layers still require spatial refinement.
+
+The comparison uses the blended curb on both cases. The rounded-lid variant replaces the skirt-to-bevel bend with tangent circular arcs of 10 mm outside radius and 7.2 mm inside radius. The rolled drip edge stays at 11.5 mm and the top at 30 mm. `results/Rounded-Lid.step` is a simulation variant.
+
+Use the same 100 km/h, fan-off conditions and both grid spacings to reproduce:
+
+```bash
+cargo build --release --locked
+python check_wall_links.py
+for lid in original round; do
+    opt=()
+    if [ "$lid" = round ]; then opt=(--round-lid); fi
+    for spacing in 1.6 2.5; do
+        dir="runs/lid-$lid"; steps=12287
+        if [ "$spacing" = 2.5 ]; then dir="$dir-coarse"; steps=8191; fi
+        PYTHONPATH=/usr/lib/freecad/lib python geometry.py "$dir" "$spacing" --smooth-channel --surface "${opt[@]}"
+        python run.py "$dir" "$steps" wind100 --surface
+    done
+done
+python lid_study.py
+```
+
+Report horizontal and vertical cuts together. Here they are at Z = 24 mm and X = 16.8 mm respectively. Solid silhouettes come from the CAD section; displayed velocities and pressures come from the simulation. The over-lid measurement integrates signed streamwise velocity through a fixed 80 × 20 mm window at Y = −60 mm, from Z = 30 to 50 mm, using identical physical limits in both meshes. It measures local bypass flow, not total drag or rain capture.
+
+| Lattice spacing | Original lid, m³/h over lid | Rounded lid, m³/h over lid |
+|---|---:|---:|
+| 2.5 mm | 161.97 | 161.79 |
+| 1.6 mm | 160.05 | 159.24 |
+
+The radius produced no increase in this window. The difference between lid shapes was smaller than the change with grid refinement. Around the upper outer curb crest (radius 70.95–72.4 mm, height 14.55–15.88 mm), CAD rays found 1,601 directed crossings at 1.6 mm spacing. The previous solid-neighbour criterion captured 506 of them.
