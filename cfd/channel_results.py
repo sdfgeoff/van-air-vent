@@ -12,6 +12,7 @@ from vtkmodules.vtkCommonDataModel import vtkPlane
 from vtkmodules.vtkFiltersCore import vtkCutter
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 
+from horizontal_slice import horizontal
 from results import ROOT, load, metrics, sample_field
 
 runs = Path("runs")
@@ -123,37 +124,10 @@ def side_flow(folder, half=False):
 
 
 def wind_sections():
-    fig, axes = plt.subplots(1, 2, figsize=(10, 5), layout="constrained", sharey=True)
-    for ax, (title, path) in zip(axes, designs):
-        _g, (x, y, z), m, f = load(runs / path, "wind100")
-        k = np.argmin(abs(z - 9.6))
-        u, v = [np.ma.masked_array(f[k, :, :, i], mask=m[k] == 1) for i in (0, 1)]
-        speed = np.hypot(u, v)
-        cmap = plt.colormaps["viridis"].copy()
-        cmap.set_bad("#384047")
-        im = ax.pcolormesh(x, y, speed, cmap=cmap, vmin=0, vmax=36, shading="nearest")
-        ax.streamplot(
-            x, y, u, v, color="white", density=3, linewidth=0.55, arrowsize=0.75
-        )
-        for theta in (-np.pi / 4, -3 * np.pi / 4):
-            ax.plot(
-                np.array([66, 84]) * np.cos(theta),
-                np.array([66, 84]) * np.sin(theta),
-                color="orange",
-                lw=3,
-            )
-        ax.set(
-            xlim=(-95, 95),
-            ylim=(-100, 25),
-            aspect="equal",
-            title=title,
-            xlabel="Across roof (mm)",
-        )
-    axes[0].set_ylabel("Along roof (mm) · wind enters from below")
-    fig.colorbar(im, ax=axes, label="Horizontal mean air speed (m/s)", shrink=0.65)
-    fig.suptitle("100 km/h · fan off · horizontal section at 9.6 mm", weight="bold")
-    fig.savefig(output / "Vent-W-channel-wind.png", dpi=160)
-    plt.close(fig)
+    horizontal(
+        [(name, runs / path) for name, path in designs],
+        output / "Vent-W-channel-wind.png",
+    )
 
 
 def vertical_sections():

@@ -19,7 +19,9 @@ from wall_links import write_links
 
 out = Path(sys.argv[1])
 out.mkdir(exist_ok=True, parents=True)
-if "--undercut" in sys.argv and ({"--surface", "--channel"} & set(sys.argv)):
+if "--undercut" in sys.argv and (
+    {"--surface", "--channel", "--smooth-channel"} & set(sys.argv)
+):
     sys.exit(
         "Use --channel for a recessed CAD surface, or --undercut for the original mask-only geometry."
     )
@@ -45,7 +47,7 @@ doc = App.openDocument(str(Path("../revision-W/Vent-W.FCStd").resolve()))
 for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenGuard"):
     stl = out / (name + ".stl")
     shape = doc.getObject(name).Shape
-    if name == "Curb" and "--channel" in sys.argv:
+    if name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
         import Part
 
         # Revolve the outer void. Its flat ceiling is 12 mm above the roof.
@@ -60,9 +62,29 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
             shoulder.toShape(),
             *[Part.makeLine(a, b) for a, b in itertools.pairwise(corners)],
         ]
+        if "--smooth-channel" in sys.argv:
+            # Extend both blends tangentially onto the original straight flanks.
+            bottom = V(71.8, 0, 4.2)
+            top = V(70.55 + 1.3 * (13.8 - 6.55) / 7.9, 0, 13.8)
+            floor = Part.BezierCurve()
+            floor.setPoles(
+                [bottom, bottom + V(-1.4, 0, 0.9), V(66, 0, 5.5), V(66, 0, 10)]
+            )
+            crest = Part.BezierCurve()
+            crest.setPoles([V(69, 0, 12), V(70.25, 0, 12), top - V(0.13, 0, 0.79), top])
+            corners = [top, V(90, 0, top.z), V(90, 0, bottom.z), bottom]
+            edges = [
+                floor.toShape(),
+                shoulder.toShape(),
+                crest.toShape(),
+                *[Part.makeLine(a, b) for a, b in itertools.pairwise(corners)],
+            ]
         shape = shape.cut(
             Part.Face(Part.Wire(edges)).revolve(V(0, 0, 0), V(0, 0, 1), 360)
         )
+        if "--smooth-channel" in sys.argv:
+            assert shape.isValid() and len(shape.Solids) == 1
+            shape.exportStep(str(out / "Smooth-Curb.step"))
     stls.append(stl)
     MeshPart.meshFromShape(
         Shape=shape, LinearDeflection=0.08, AngularDeflection=0.14

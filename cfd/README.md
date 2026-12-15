@@ -82,3 +82,17 @@ The horizontal plot marks two radial measurement windows in orange, 45° either 
 | 1.6 mm | 13.79 → 16.84 | 4.18 → 3.66 |
 
 The 100 km/h fan-off runs give 16–22% more sideways flow through the measurement windows. The change in net cabin flow reverses between grids. Rain ingress remains unmeasured. Unzip `results/Vent-W-channel-viewer.zip` to inspect either field on movable planes or in 3D. The dark solid cells in that viewer show the sampled mask. Orange points in `Vent-W-curved-walls.png` mark the finer wall locations used in the calculation.
+
+## Blended lower channel
+
+The smooth variant blends the floor into the flange and the 12 mm ceiling into the outer crest flank. The new transitions meet the adjacent curves tangentially. The STEP in `results/Smooth-Curb.step` is the simulation curb and passes the FreeCAD single-solid validity check.
+
+To reproduce the additional 100 km/h case and the comparison figures, run:
+
+```sh
+PYTHONPATH=/usr/lib/freecad/lib python geometry.py runs/smooth-surface 1.6 --smooth-channel --surface
+python run.py runs/smooth-surface 12287 wind100 --surface
+python smooth_channel.py
+```
+
+Horizontal PNG sections now rasterize the tessellated CAD at the section elevation on a 0.2 mm display grid, including the screw cross sections. The underlying velocities still come from the 1.6 mm lattice. The interactive viewer uses its separately sampled solid mask. Sideways flow in the two measurement windows was 16.84 m³/h for the earlier lower channel and 17.07 m³/h for this blend. That difference has only been tested at one spacing.
