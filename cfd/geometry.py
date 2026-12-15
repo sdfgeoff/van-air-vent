@@ -85,7 +85,7 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
         if "--smooth-channel" in sys.argv:
             assert shape.isValid() and len(shape.Solids) == 1
             shape.exportStep(str(out / "Smooth-Curb.step"))
-    if name == "Lid" and "--round-lid" in sys.argv:
+    if name == "Lid" and ({"--round-lid", "--full-round-lid"} & set(sys.argv)):
         import math
 
         import Part
@@ -102,9 +102,25 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
                 for a in (0, math.pi / 8, math.pi / 4)
             ]
 
-        outer = bend(85.4, 85.1071 + 21.8771 - 85.4, 10.0)
-        inner = bend(82.6, 20.68, 7.2)
-        start, end = v(80, 85.1071 + 21.8771 - 80), v(80, 82.6 + 20.68 - 80)
+        if "--full-round-lid" in sys.argv:
+            # Quarter circles tangent to both the top and the vertical skirt.
+            join = 70.0
+
+            def quarter(radius, top):
+                return [
+                    v(71 + radius * math.cos(t), top - radius + radius * math.sin(t))
+                    for t in (0, math.pi / 4, math.pi / 2)
+                ]
+
+            outer, inner = quarter(14.4, 30.0), quarter(11.6, 27.5)
+            start, end = v(join, 30), v(join, 27.5)
+            filename = "Full-Round-Lid.step"
+        else:
+            join = 80.0
+            filename = "Rounded-Lid.step"
+            outer = bend(85.4, 85.1071 + 21.8771 - 85.4, 10.0)
+            inner = bend(82.6, 20.68, 7.2)
+            start, end = v(80, 85.1071 + 21.8771 - 80), v(80, 82.6 + 20.68 - 80)
         a, b = v(85.4, 12.9), v(82.6, 12.9)
         section = Part.Wire(
             [
@@ -120,12 +136,12 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
         )
         ring = Part.Face(section).revolve(V(), V(0, 0, 1), 360)
         shape = (
-            shape.common(Part.makeCylinder(80, 60, V(0, 0, -20)))
+            shape.common(Part.makeCylinder(join, 60, V(0, 0, -20)))
             .fuse(ring)
             .removeSplitter()
         )
         assert shape.isValid() and len(shape.Solids) == 1
-        shape.exportStep(str(out / "Rounded-Lid.step"))
+        shape.exportStep(str(out / filename))
     stls.append(stl)
     MeshPart.meshFromShape(
         Shape=shape, LinearDeflection=0.08, AngularDeflection=0.14

@@ -129,3 +129,28 @@ Report horizontal and vertical cuts together. Here they are at Z = 24 mm and X =
 | 1.6 mm | 160.05 | 159.24 |
 
 The radius produced no increase in this window. The difference between lid shapes was smaller than the change with grid refinement. Around the upper outer curb crest (radius 70.95–72.4 mm, height 14.55–15.88 mm), CAD rays found 1,601 directed crossings at 1.6 mm spacing. The previous solid-neighbour criterion captured 506 of them.
+
+## Full quarter-round lid
+
+The full-round variant replaces the complete chamfer with quarter-circle arcs tangent to the flat top and vertical skirt. The outer arc has a radius of 14.4 mm, the inner arc 11.6 mm. The flat meets the outer arc at radius 71 mm. Maximum lid height is 30 mm, outer diameter is 170.8 mm, and the rolled drip edge bottoms at 11.5 mm. All three variants use the same blended curb and corrected thin-wall solver.
+
+From this directory, after reproducing the two earlier lid runs:
+
+```bash
+for spacing in 1.6 2.5; do
+    dir=runs/lid-full; steps=12287
+    if [ "$spacing" = 2.5 ]; then dir="$dir-coarse"; steps=8191; fi
+    PYTHONPATH=/usr/lib/freecad/lib python geometry.py "$dir" "$spacing" --smooth-channel --full-round-lid --surface
+    python run.py "$dir" "$steps" wind100 --surface
+done
+python full_round.py
+```
+
+The secondary near-wall diagnostic samples longitudinal velocity at Z = 32 mm over X = −22…22 mm and Y = −65…−15 mm. All three lids are flat at 30 mm under the entire sampling patch. The percentage of the patch with negative mean velocity indicates local reverse flow. The exact percentage is sensitive to resolution so close to the surface.
+
+| Grid | Original chamfer | Rounded lower corner | Full quarter-round |
+|---|---:|---:|---:|
+| 1.6 mm | 160.05 | 159.24 | 171.87 |
+| 2.5 mm | 161.97 | 161.79 | 174.69 |
+
+Values are m³/h through the same over-lid window. The full quarter-round increased local over-lid flow by 7.4–7.9% versus the original. Reverse flow on the sampling patch diminished on both grids, but its area for the full round ranged from 0% on the coarse grid to 81% on the fine grid. These results do not resolve full flow attachment, total drag or rain rejection.

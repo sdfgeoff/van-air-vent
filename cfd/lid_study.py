@@ -115,9 +115,11 @@ def cad_yz(folder, x, y, z):
     return solid
 
 
-def vertical():
-    fig, axes = plt.subplots(2, 2, figsize=(12, 6.8), layout="constrained")
-    for col, (title, folder) in enumerate(cases):
+def vertical(designs, destination):
+    fig, axes = plt.subplots(
+        2, len(designs), figsize=(6 * len(designs), 6.8), layout="constrained"
+    )
+    for col, (title, folder) in enumerate(designs):
         g, (x, y, z), mask, f = load(folder, "wind100")
         j = np.argmin(abs(x - 16.8))
         fluid = mask[:, :, j] != 1
@@ -189,7 +191,7 @@ def vertical():
         "Lower panels enlarge the windward lid and curb. Orange marks the over-lid flow measurement.",
         fontsize=10,
     )
-    fig.savefig(out / "Vent-lid-vertical.png", dpi=160)
+    fig.savefig(destination, dpi=160)
     plt.close(fig)
 
 
@@ -211,7 +213,7 @@ def over_lid(folder, half=False):
 
 if __name__ == "__main__":
     lip_check()
-    vertical()
+    vertical(cases, out / "Vent-lid-vertical.png")
     horizontal(cases, out / "Vent-lid-horizontal.png", height=24)
     for _, folder in cases:
         for path in [folder, Path(str(folder) + "-coarse")]:
