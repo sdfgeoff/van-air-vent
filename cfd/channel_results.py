@@ -156,6 +156,79 @@ def wind_sections():
     plt.close(fig)
 
 
+def vertical_sections():
+    fig, axes = plt.subplots(2, 2, figsize=(12, 6.8), layout="constrained")
+    cmap = plt.colormaps["RdBu_r"].copy()
+    cmap.set_bad("#3d454c")
+    for col, (title, path) in enumerate(designs):
+        folder = runs / path
+        _, (x, y, z), mask, field = load(folder, "wind100")
+        j = np.argmin(abs(x - 16.8))
+        walls = [outline(folder / (part + ".stl"), x[j]) for part in ("Curb", "Lid")]
+        for row, (left, right, bottom, top) in enumerate(
+            [(-115, 135, -44, 64), (-91, -50, 0, 26)]
+        ):
+            ax = axes[row, col]
+            yi = np.flatnonzero((y >= left - 2) & (y <= right + 2))
+            zi = np.flatnonzero((z >= bottom - 2) & (z <= top + 2))
+            selected = np.ix_(zi, yi)
+            solid = mask[:, :, j][selected] == 1
+            uy, uz, pressure = [
+                np.ma.array(field[:, :, j, k][selected], mask=solid) for k in (1, 2, 3)
+            ]
+            im = ax.pcolormesh(
+                y[yi],
+                z[zi],
+                pressure,
+                cmap=cmap,
+                vmin=-465,
+                vmax=465,
+                shading="nearest",
+            )
+            ax.streamplot(
+                y[yi],
+                z[zi],
+                uy,
+                uz,
+                color="#1e2933",
+                density=1.35,
+                linewidth=0.6,
+                arrowsize=0.75,
+            )
+            for segments in walls:
+                ax.add_collection(
+                    LineCollection(segments, colors="#10171b", linewidths=0.8)
+                )
+            ax.set(
+                xlim=(left, right),
+                ylim=(bottom, top),
+                aspect="equal",
+                xlabel="Along roof (mm)",
+            )
+            if col == 0:
+                ax.set_ylabel("Height above roof (mm)")
+            if row == 0:
+                ax.set_title(title, weight="bold")
+                ax.add_patch(
+                    plt.Rectangle(
+                        (-91, 0), 41, 26, fill=False, edgecolor="#f7aa21", linewidth=1.4
+                    )
+                )
+    fig.colorbar(
+        im, ax=axes, label="Mean gauge pressure (Pa)", shrink=0.83, extend="both"
+    )
+    fig.suptitle(
+        "Vertical section through the roof vent  ·  100 km/h wind →  ·  fan off",
+        weight="bold",
+    )
+    fig.supxlabel(
+        "Lower panels enlarge the outlined windward lip. Arrows follow mean velocity in the cut at X = 16.8 mm.",
+        fontsize=10,
+    )
+    fig.savefig(output / "Vent-W-vertical-wind.png", dpi=170)
+    plt.close(fig)
+
+
 def viewer():
     fields = {}
     for title, path in designs:
@@ -179,6 +252,7 @@ def viewer():
 if __name__ == "__main__":
     wall_sections()
     wind_sections()
+    vertical_sections()
     viewer()
     for path in ("w-coarse", "channel-coarse", "w-surface", "channel-surface"):
         print(
