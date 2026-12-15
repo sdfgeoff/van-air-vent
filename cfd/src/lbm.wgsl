@@ -1,10 +1,11 @@
 // D3Q19. Populations store f_i - w_i; the reference density is one.
-struct Params { nx:u32, ny:u32, nz:u32, n:u32, wind:f32, drive:f32, tau:f32, z0:f32, dx:f32, sample:u32, init:u32, pad:u32 }
+struct Params { nx:u32, ny:u32, nz:u32, n:u32, wind:f32, drive:f32, tau:f32, z0:f32, dx:f32, sample:u32, init:u32, surface:u32 }
 @group(0) @binding(0) var<uniform> p:Params;
 @group(0) @binding(1) var<storage,read> mask:array<u32>;
 @group(0) @binding(2) var<storage,read> src:array<f32>;
 @group(0) @binding(3) var<storage,read_write> dst:array<f32>;
 @group(0) @binding(4) var<storage,read_write> stats:array<vec4f>;
+@group(0) @binding(5) var<storage,read> links:array<u32>;
 const c=array<vec3i,19>(vec3i(0),vec3i(1,0,0),vec3i(-1,0,0),vec3i(0,1,0),vec3i(0,-1,0),vec3i(0,0,1),vec3i(0,0,-1),vec3i(1,1,0),vec3i(-1,-1,0),vec3i(1,-1,0),vec3i(-1,1,0),vec3i(1,0,1),vec3i(-1,0,-1),vec3i(1,0,-1),vec3i(-1,0,1),vec3i(0,1,1),vec3i(0,-1,-1),vec3i(0,1,-1),vec3i(0,-1,1));
 const w=array<f32,19>(0.3333333333,0.0555555556,0.0555555556,0.0555555556,0.0555555556,0.0555555556,0.0555555556,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778,0.0277777778);
 fn index(q:vec3i)->u32{return u32(q.x)+p.nx*(u32(q.y)+p.ny*u32(q.z));}
@@ -35,7 +36,27 @@ fn step(@builtin(global_invocation_id) id:vec3u){
  var diag=vec3f(0.);var off=vec3f(0.);
  for(var j=0u;j<19u;j++){
    let n=index(q-c[j]); var v=src[j*p.n+n];
-   if mask[n]==1u {var opposite=0u;if j>0u{opposite=select(j-1u,j+1u,j%2u==1u);}v=src[opposite*p.n+i];}
+   if mask[n]==1u {
+     let opposite=select(j-1u,j+1u,j%2u==1u);
+     let reflected=src[opposite*p.n+i];
+     v=reflected;
+     if p.surface!=0u {
+       let slot=j-1u;
+       let code=(links[i*5u+slot/4u]>>(8u*(slot%4u)))&255u;
+       if code!=0u && code!=127u {
+         // Linear Bouzidi interpolation. q is measured from the fluid centre.
+         let distance=f32(code-1u)/252.;
+         if distance<0.5 {
+           let behind=index(q+c[j]);
+           if mask[behind]!=1u {
+             v=mix(src[opposite*p.n+behind],reflected,2.*distance);
+           }
+         } else {
+           v=mix(src[j*p.n+i],reflected,0.5/distance);
+         }
+       }
+     }
+   }
    let e=vec3f(c[j]); dr+=v;mom+=e*v;diag+=e*e*v;off+=e.xyz*e.yzx*v;
  }
  let rho=1.+dr;var force=vec3f(0.);

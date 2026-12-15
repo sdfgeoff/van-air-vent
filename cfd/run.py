@@ -17,8 +17,9 @@ cases = [
     ("wind50", 50 / 3.6, 0),
     ("wind100", 100 / 3.6, 0),
 ]
+requested = [arg for arg in sys.argv[3:] if arg != "--surface"]
 for name, wind, head in cases:
-    if len(sys.argv) > 3 and name not in sys.argv[3:]:
+    if requested and name not in requested:
         continue
     cmd = [
         "target/release/vent-flow",
@@ -31,6 +32,8 @@ for name, wind, head in cases:
         path / (name + ".bin"),
         start,
     ]
+    if "--surface" in sys.argv:
+        cmd.append("--surface")
     with (path / (name + ".log")).open("w") as log:
         subprocess.run(
             list(map(str, cmd)), stdout=log, stderr=subprocess.STDOUT, check=True

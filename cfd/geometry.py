@@ -1,5 +1,6 @@
 """Voxelize the assembled FreeCAD solids. Cell codes: air, solid, fan disk."""
 
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -14,8 +15,15 @@ from vtkmodules.vtkImagingStencil import (
 )
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 
+from wall_links import write_links
+
 out = Path(sys.argv[1])
 out.mkdir(exist_ok=True, parents=True)
+if "--undercut" in sys.argv and ({"--surface", "--channel"} & set(sys.argv)):
+    sys.exit(
+        "Use --channel for a recessed CAD surface, or --undercut for the original mask-only geometry."
+    )
+(out / "wall-links.bin").unlink(missing_ok=True)
 dx = float(sys.argv[2])
 nx, ny, nz = [round(length / dx) for length in (320, 420, 160)]
 origin = [-(nx - 1) * dx / 2, -175 + dx / 2, -52 + dx / 2]
@@ -31,11 +39,33 @@ mask[np.broadcast_to(roof & (r >= 50), mask.shape)] = 1
 for side in (-1, 1):
     ridge = (side * x >= 77.5) & (side * x <= 102.5) & (z >= 0) & (z < 7)
     mask[np.broadcast_to(ridge, mask.shape)] = 1
+printed = np.zeros_like(mask, dtype=bool)
+stls = []
 doc = App.openDocument(str(Path("../revision-W/Vent-W.FCStd").resolve()))
 for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenGuard"):
     stl = out / (name + ".stl")
+    shape = doc.getObject(name).Shape
+    if name == "Curb" and "--channel" in sys.argv:
+        import Part
+
+        # Revolve the outer void. Its flat ceiling is 12 mm above the roof.
+        V = App.Vector
+        curve = Part.BezierCurve()
+        curve.setPoles([V(72, 0, 5), V(66, 0, 5), V(66, 0, 8), V(66, 0, 10)])
+        shoulder = Part.BezierCurve()
+        shoulder.setPoles([V(66, 0, 10), V(66, 0, 12), V(68, 0, 12), V(69, 0, 12)])
+        corners = [V(69, 0, 12), V(90, 0, 12), V(90, 0, 5), V(72, 0, 5)]
+        edges = [
+            curve.toShape(),
+            shoulder.toShape(),
+            *[Part.makeLine(a, b) for a, b in itertools.pairwise(corners)],
+        ]
+        shape = shape.cut(
+            Part.Face(Part.Wire(edges)).revolve(V(0, 0, 0), V(0, 0, 1), 360)
+        )
+    stls.append(stl)
     MeshPart.meshFromShape(
-        Shape=doc.getObject(name).Shape, LinearDeflection=0.08, AngularDeflection=0.14
+        Shape=shape, LinearDeflection=0.08, AngularDeflection=0.14
     ).write(str(stl))
     read = vtkSTLReader()
     read.SetFileName(str(stl))
@@ -59,6 +89,7 @@ for name in ("Curb", "Lid", "UpperRing", "FairingTip", "InternalMount", "ScreenG
         phase = np.clip((z - 5) / 10, 0, 1)
         limit = 71.5 - 3 * np.sin(np.pi * phase) ** 2
         solid &= ~((z > 5) & (z < 15) & (r > limit))
+    printed |= solid & (mask == 0)
     mask[solid] = 1
 # Seal screw passages occupied by installed hardware.
 for rr, count, lo, hi in [(62.5, 8, -11, 7), (42.5, 4, 2.55, 18), (0, 1, 2.55, 18)]:
@@ -73,6 +104,8 @@ frame = (np.maximum(abs(x), abs(y)) <= 60) & (r >= 56)
 mask[(frame | (r < 21)) & (z >= -38) & (z < -10.5)] = 1
 disk = (z >= -26) & (z < -26 + dx)
 mask[(r >= 21) & (r < 56) & disk & (mask == 0)] = 2
+if "--surface" in sys.argv:
+    write_links(out, printed, mask, origin, dx, stls)
 mask.tofile(out / "mask.bin")
 (out / "grid.json").write_text(
     json.dumps({"nx": nx, "ny": ny, "nz": nz, "origin": origin, "dx": dx})

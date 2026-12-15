@@ -47,3 +47,38 @@ A zero-head, zero-wind control returned exactly zero velocity and gauge pressure
 2. At 100 km/h with the fan off, the fine grid predicts 29.7 m³/h inward and 18.4 m³/h outward simultaneously through different parts of the roof opening. Net flow is particularly sensitive to voxel size. The coarser grid predicts more than three times the fine-grid inward net flow. Treat the figures as simulation diagnostics.
 3. The upstream wind bends under the drip edge and rises toward the curb crest. Gauge pressure alone cannot determine which droplets can clear that turn. In the baseline 100 km/h windward patch, the two grids give 215 and 210 Pa respectively, while mean upward velocity changes from 16.3 to 14.0 m/s. A wind-driven spray comparison with a dry collector below the throat would measure the outcome of interest directly.
 4. In the same fine-grid comparison, the recessed curb lowered windward patch pressure from 210 to 174 Pa and upward velocity from 14.0 to 11.5 m/s at 100 km/h. Net inward roof flow rose from 11.2 to 13.0 m³/h. Still-air exhaust changed from 23.2 to 22.9 m³/h, smaller than the variation between grids. This is a candidate for a spray test. The cut spans only around two grid cells at its deepest.
+
+## Curved CAD walls and lower channel
+
+The optional `--surface` solver uses the triangle intersection along each resolved fluid-to-solid lattice link on the printed parts. Distances are rounded to 1/252 of the link length. The compute shader uses those distances for stationary no-slip linear interpolated bounce-back. Short links with no second fluid cell, synthetic geometry such as the roof and fan, and missing intersections use the midpoint rule. Thin structures that sit entirely between fluid centres still require grid refinement. [Bouzidi, Firdaouss and Lallemand (2001)](https://doi.org/10.1063/1.1399290)
+
+The lower channel is a CAD solid produced for this simulation. A revolved profile extends from 5 to 12 mm above the roof with a minimum radius of 66 mm. The channel ceiling sits 0.5 mm above the bottom of the lid. Its wall thickness and printability need a separate review before fabrication.
+
+To reproduce the 100 km/h, fan-off comparison use Bash from this directory.
+
+```sh
+cargo build --release --locked
+python check_wall_links.py
+for design in w channel; do
+    for resolution in coarse surface; do
+        if [ "$resolution" = coarse ]; then spacing=2.5; steps=8191; else spacing=1.6; steps=12287; fi
+        variant=()
+        if [ "$design" = channel ]; then variant=(--channel); fi
+        dir="runs/$design-$resolution"
+        PYTHONPATH=/usr/lib/freecad/lib python geometry.py "$dir" "$spacing" --surface "${variant[@]}"
+        python run.py "$dir" "$steps" wind100 --surface
+    done
+done
+python channel_results.py
+```
+
+The geometry check exercises all 18 moving lattice directions on a sphere against the analytical wall crossings. A forced GPU case checks that curved walls affect the field and that crossing fractions of exactly one half reproduce the original solver byte for byte. These checks cover geometry and implementation. They do not establish accuracy for a physical van.
+
+The horizontal plot marks two radial measurement windows in orange, 45° either side of the upstream centreline. They span radii 66–84 mm and heights 5–12 mm. Their summed signed flow measures air moving sideways through that fixed band. Air can enter and leave the band through its other boundaries, so this measure cannot be interpreted as a fraction of incoming air diverted away from the crest.
+
+| Grid | Side windows, W → lower channel (m³/h) | Net flow inward through roof, W → lower channel (m³/h) |
+|---|---:|---:|
+| 2.5 mm | 12.21 → 14.15 | 26.89 → 33.15 |
+| 1.6 mm | 13.79 → 16.84 | 4.18 → 3.66 |
+
+The 100 km/h fan-off runs give 16–22% more sideways flow through the measurement windows. The change in net cabin flow reverses between grids. Rain ingress remains unmeasured. Unzip `results/Vent-W-channel-viewer.zip` to inspect either field on movable planes or in 3D. The dark solid cells in that viewer show the sampled mask. Orange points in `Vent-W-curved-walls.png` mark the finer wall locations used in the calculation.

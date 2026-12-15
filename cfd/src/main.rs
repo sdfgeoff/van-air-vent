@@ -5,10 +5,10 @@ fn main() {
 }
 async fn run() {
     let a: Vec<String> = env::args().collect();
-    assert_eq!(
-        a.len(),
-        12,
-        "vent-flow DIR NX NY NZ DX_MM Z0_MM WIND_M_S DRIVE_PA STEPS OUTPUT SAMPLE_START"
+    let surface = a.get(12).is_some_and(|s| s == "--surface");
+    assert!(
+        a.len() == 12 || (a.len() == 13 && surface),
+        "vent-flow DIR NX NY NZ DX_MM Z0_MM WIND_M_S DRIVE_PA STEPS OUTPUT SAMPLE_START [--surface]"
     );
     let dir = Path::new(&a[1]);
     let nx: u32 = a[2].parse().unwrap();
@@ -60,6 +60,18 @@ async fn run() {
         contents: bytemuck::cast_slice(&mask),
         usage: wgpu::BufferUsages::STORAGE,
     });
+    let link_bytes = if surface {
+        let bytes = fs::read(dir.join("wall-links.bin")).expect("missing CAD wall-link file");
+        assert_eq!(bytes.len(), 20 * n as usize, "wall-link grid size mismatch");
+        bytes
+    } else {
+        vec![0; 4]
+    };
+    let links = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("CAD wall crossings"),
+        contents: &link_bytes,
+        usage: wgpu::BufferUsages::STORAGE,
+    });
     let buf = |size, usage| {
         device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
@@ -107,7 +119,7 @@ async fn run() {
             dx.to_bits(),
             u32::from(phase == 2),
             u32::from(phase == 0),
-            0,
+            u32::from(surface),
         ];
         let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: None,
@@ -115,7 +127,7 @@ async fn run() {
             usage: wgpu::BufferUsages::UNIFORM,
         });
         for side in 0..2 {
-            let bindings = [&uniform, &mb, &pops[side], &pops[1 - side], &stats];
+            let bindings = [&uniform, &mb, &pops[side], &pops[1 - side], &stats, &links];
             let entries: Vec<_> = bindings
                 .iter()
                 .enumerate()
