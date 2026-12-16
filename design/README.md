@@ -1,4 +1,4 @@
-Open Vent-X.FCStd to edit the compact prototype. Expand **Lid — rounded** and
+Open Vent.FCStd to edit the compact prototype. Expand **Lid — rounded** and
 **Rounded lid rim** to edit the radial profile sketch. Under **Curb — smooth
 cutout**, expand **Curb cutout** to edit its profile sketch. Horizontal sketch
 coordinates are radii and vertical coordinates are heights, in millimetres.

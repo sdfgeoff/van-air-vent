@@ -1,4 +1,8 @@
-# 140 mm camper roof exhaust • flat-roof prototype
+# Camper roof vent
+
+The current editable assembly is [design/Vent.FCStd](design/Vent.FCStd). Edit this file in place and use Git history for earlier versions. [FreeCAD editing notes](design/README.md)
+
+## Original 140 mm flat-roof prototype (historical)
 
 Start with Assembly.mp4. Print one of each STL in millimetres. RoofVent.step contains the five installed housing parts. RoofVent.FCStd has an individually selectable solid for each. Edit dimensions in build.py and regenerate to change the design.
 

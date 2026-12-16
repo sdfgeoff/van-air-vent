@@ -82,7 +82,7 @@ native_compact = (
     and {"--smooth-channel", "--full-round-lid"} <= set(sys.argv)
     and not {"--flared-lid", "--round-lid"} & set(sys.argv)
 )
-assembly = "../revision-X/Vent-X.FCStd" if native_compact else "../revision-W/Vent-W.FCStd"
+assembly = "../design/Vent.FCStd" if native_compact else "../revision-W/Vent-W.FCStd"
 doc = App.openDocument(str(Path(assembly).resolve()))
 finished = {"Lid": ("FinishedLid", "Full-Round-Lid.step"), "Curb": ("FinishedCurb", "Smooth-Curb.step")}
 for name in PART_NAMES:
