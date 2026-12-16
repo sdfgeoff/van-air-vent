@@ -1,0 +1,3 @@
+[workspace]
+members = ["sim", "analysis", "run-format"]
+resolver = "2"

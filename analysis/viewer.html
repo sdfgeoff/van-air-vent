@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Vent airflow</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f4ef;
+      color: #19333b;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1150px;
+      margin: auto;
+      padding: clamp(12px, 3vw, 35px);
+    }
+    h1 {
+      font:
+        500 clamp(27px, 4vw, 46px) Georgia,
+        serif;
+      margin: 0 0 12px;
+    }
+    p {
+      max-width: 86ch;
+      line-height: 1.5;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 12px;
+      background: #fff;
+      padding: 15px;
+      border: 1px solid #bbc7c4;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+      font-size: 14px;
+    }
+    select,
+    button,
+    input {
+      font: inherit;
+    }
+    select,
+    button {
+      padding: 7px;
+      border-radius: 4px;
+      border: 1px solid #91a8a6;
+      background: white;
+      color: #16383d;
+    }
+    input[type="range"] {
+      width: min(32vw, 230px);
+    }
+    canvas {
+      width: 100%;
+      height: clamp(320px, 60vh, 670px);
+      display: block;
+      background: #edf1ed;
+      touch-action: none;
+    }
+    output {
+      font:
+        14px ui-monospace,
+        monospace;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .scale {
+      width: 140px;
+      height: 11px;
+      background: linear-gradient(90deg, #2358a1, #edece2, #b44736);
+    }
+    small {
+      display: block;
+      margin-top: 9px;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+  <main>
+    <h1>Roof vent airflow</h1>
+    <form onsubmit="return false;">
+      <label>Airflow case<select id="case"></select></label
+      ><label
+        >View<select id="view">
+          <option value="yz">Longitudinal section</option>
+          <option value="xz">Transverse section</option>
+          <option value="xy">Horizontal section</option>
+          <option value="3d">3D streamlines</option>
+        </select></label
+      ><label id="cut"
+        >Slice position <output id="position"></output
+        ><input type="range" id="slice" min="0" step="1" /></label
+      ><button type="button" id="motion">Pause trails</button>
+    </form>
+    <canvas
+      id="plot"
+      aria-label="Vent pressure field and velocity streamlines"
+    ></canvas>
+    <div class="legend">
+      <b>Gauge pressure</b><span id="low"></span><span class="scale"></span
+      ><span id="high"></span><span id="hint"></span>
+    </div>
+    <small id="probe" role="status">Loading field…</small>
+    <p>
+      The roof surface is at Z = 0 mm and the imposed wind follows +Y. Dark
+      cells are solid. Trails follow the averaged air velocity and are slowed
+      for inspection. The run directory contains the case settings and droplet results.
+    </p>
+  </main>
+  <script>
+    const fields = /*FIELD_DATA*/ {};
+    const $ = (id) => document.getElementById(id),
+      cv = $("plot"),
+      ctx = cv.getContext("2d"),
+      cases = $("case"),
+      view = $("view"),
+      slider = $("slice");
+    for (const [key, f] of Object.entries(fields))
+      cases.add(new Option(f.name, key));
+    let f,
+      buf,
+      token = 0,
+      playing = true,
+      tracks = [],
+      background,
+      box,
+      axes,
+      frame = 0,
+      last = 0,
+      spin = -0.65,
+      tilt = 0.46,
+      drag,
+      clock = 0;
+    const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+    function dims() {
+      return [f.shape[2], f.shape[1], f.shape[0]];
+    }
+    function offset(x, y, z) {
+      return 4 * ((z * f.shape[1] + y) * f.shape[2] + x);
+    }
+    function point(x, y, z) {
+      const i = offset(x, y, z);
+      if (buf[i] === -128) return null;
+      return [0, 1, 2, 3].map((k) => {
+        let a = buf[i + k] / 126;
+        return Math.sign(a) * a * a * f.scales[k];
+      });
+    }
+    function sample(p) {
+      let a = p.map((v, k) => (v - f.origin[k]) / f.spacing[k]),
+        l = a.map(Math.floor),
+        d = dims();
+      if (l.some((v, k) => v < 0 || v >= d[k] - 1)) return null;
+      if (!point(...a.map(Math.round))) return null;
+      let r = [0, 0, 0, 0],
+        ws = 0;
+      for (let k = 0; k < 8; k++) {
+        let off = [k & 1, (k >> 1) & 1, (k >> 2) & 1],
+          p0 = point(...l.map((v, j) => v + off[j]));
+        if (!p0) continue;
+        let w = off.reduce(
+          (s, b, j) => s * (b ? a[j] - l[j] : 1 - a[j] + l[j]),
+          1,
+        );
+        ws += w;
+        for (let j = 0; j < 4; j++) r[j] += w * p0[j];
+      }
+      return ws ? r.map((v) => v / ws) : null;
+    }
+    const rgb = (p) => {
+      let t = clamp(p / f.limit, -1, 1),
+        a = t < 0 ? [35, 88, 161] : [180, 71, 54];
+      return [237, 236, 226].map((v, k) =>
+        Math.round(v + Math.abs(t) * (a[k] - v)),
+      );
+    };
+    function build(reset = true) {
+      if (!buf) return;
+      cv.width = Math.max(1, Math.round(cv.clientWidth));
+      cv.height = Math.round(cv.clientHeight);
+      let d = dims(),
+        v = view.value;
+      axes = v === "yz" ? [1, 2, 0] : v === "xz" ? [0, 2, 1] : [0, 1, 2];
+      $("cut").hidden = v === "3d";
+      $("cut").style.display = v === "3d" ? "none" : "grid";
+      slider.max = d[axes[2]] - 1;
+      if (reset)
+        slider.value = clamp(
+          Math.round(
+            ((v === "xy" ? 12 : 16) - f.origin[axes[2]]) / f.spacing[axes[2]],
+          ),
+          0,
+          +slider.max,
+        );
+      $("position").value =
+        "XYZ"[axes[2]] +
+        " = " +
+        (f.origin[axes[2]] + slider.value * f.spacing[axes[2]]).toFixed(1) +
+        " mm";
+      $("low").textContent = "−" + f.limit.toFixed(1) + " Pa";
+      $("high").textContent = "+" + f.limit.toFixed(1) + " Pa";
+      $("hint").textContent =
+        v === "3d"
+          ? "Drag to orbit. Dots show direction."
+          : "Dots follow the velocity projected onto this slice.";
+      if (v !== "3d") makeSlice();
+      makePaths();
+      draw();
+    }
+    function makeSlice() {
+      let [a, b, c] = axes,
+        d = dims(),
+        w = d[a],
+        h = d[b];
+      background = document.createElement("canvas");
+      background.width = w;
+      background.height = h;
+      let g = background.getContext("2d"),
+        im = g.createImageData(w, h),
+        idx = [0, 0, 0];
+      idx[c] = +slider.value;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          idx[a] = x;
+          idx[b] = h - 1 - y;
+          let q = point(...idx),
+            col = q ? rgb(q[3]) : [44, 58, 63];
+          im.data.set([...col, 255], 4 * (y * w + x));
+        }
+      g.putImageData(im, 0, 0);
+      let scale = Math.min(
+        (cv.width - 24) / (w * f.spacing[a]),
+        (cv.height - 24) / (h * f.spacing[b]),
+      );
+      box = [
+        (cv.width - w * f.spacing[a] * scale) / 2,
+        (cv.height - h * f.spacing[b] * scale) / 2,
+        scale,
+      ];
+    }
+    function project(p) {
+      if (view.value !== "3d") {
+        let [a, b] = axes;
+        return [
+          box[0] +
+            ((p[a] - f.origin[a]) / f.spacing[a] + 0.5) * f.spacing[a] * box[2],
+          cv.height -
+            box[1] -
+            ((p[b] - f.origin[b]) / f.spacing[b] + 0.5) * f.spacing[b] * box[2],
+        ];
+      }
+      let [x, y, z] = p,
+        cs = Math.cos(spin),
+        ss = Math.sin(spin),
+        u = x * cs + y * ss,
+        v = y * cs - x * ss,
+        k = Math.min(cv.width / 330, cv.height / 245);
+      return [
+        cv.width / 2 + k * u,
+        cv.height / 2 - k * (z * Math.cos(tilt) + v * Math.sin(tilt)),
+      ];
+    }
+    let randSeed = 42;
+    function rnd() {
+      randSeed = (Math.imul(randSeed, 1664525) + 1013904223) >>> 0;
+      return randSeed / 4294967296;
+    }
+    function makePaths() {
+      tracks = [];
+      randSeed = 42;
+      let three = view.value === "3d",
+        [a, b, c] = axes;
+      for (let it = 0; it < (three ? 480 : 380); it++) {
+        let seed = f.origin.map(
+          (o, k) => o + rnd() * (dims()[k] - 1) * f.spacing[k],
+        );
+        if (three && it % 3 === 0) {
+          let t = rnd() * Math.PI * 2,
+            r = 25 + rnd() * 27;
+          seed = [Math.cos(t) * r, Math.sin(t) * r, -20 + rnd() * 20];
+        }
+        if (!three) seed[c] = f.origin[c] + slider.value * f.spacing[c];
+        let halves = [];
+        for (let sign of [-1, 1]) {
+          let path = [],
+            p = seed.slice();
+          for (let s = 0; s < 100; s++) {
+            let q = sample(p);
+            if (!q) break;
+            if (!three) q[c] = 0;
+            let speed = Math.hypot(...q.slice(0, 3));
+            if (speed < 0.035) break;
+            path.push([...p, q[3], speed]);
+            p = p.map((v, k) => v + (sign * 1.4 * q[k]) / speed);
+          }
+          halves.push(path);
+        }
+        let path = halves[0].reverse().concat(halves[1].slice(1));
+        if (path.length > 7)
+          tracks.push({
+            path,
+            phase: rnd(),
+            speed: path[Math.floor(path.length / 2)][4],
+          });
+      }
+    }
+    function line(points, color, width = 1) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      points.forEach((p, i) =>
+        i ? ctx.lineTo(...project(p)) : ctx.moveTo(...project(p)),
+      );
+      ctx.stroke();
+    }
+    function draw() {
+      if (!buf) return;
+      ctx.fillStyle = "#edf1ed";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      if (view.value !== "3d") {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          background,
+          box[0],
+          box[1],
+          cv.width - 2 * box[0],
+          cv.height - 2 * box[1],
+        );
+      } else {
+        for (const [r, z] of [
+          [50, 0],
+          [72, 15.87],
+          [84, 11.5],
+          [76, 30],
+          [56, -38],
+        ]) {
+          line(
+            Array.from({ length: 73 }, (_, i) => [
+              r * Math.cos((i * Math.PI) / 36),
+              r * Math.sin((i * Math.PI) / 36),
+              z,
+            ]),
+            "#657c80",
+            1,
+          );
+        }
+        for (let x of [-77.5, 77.5])
+          line(
+            [
+              [x, -130, 7],
+              [x, 160, 7],
+            ],
+            "#9aa9a6",
+          );
+      }
+      for (let { path, phase, speed } of tracks) {
+        let ord = Math.floor(
+            ((phase +
+              clock * Math.min(2.5, speed / Math.sqrt(f.limit)) * 0.37) %
+              1) *
+              path.length,
+          ),
+          loc = path[ord];
+        if (view.value === "3d") {
+          let color = rgb(loc[3]).map((v) => Math.round(v * 0.78));
+          line(
+            path.filter((_, i) => i % 4 === 0),
+            "rgba(" + color.join(",") + ",.30)",
+          );
+        }
+        let pts = path.slice(Math.max(0, ord - 6), ord + 1);
+        if (pts.length > 1) line(pts, "rgba(23,47,58,.54)", 1.1);
+        let xy = project(loc);
+        ctx.fillStyle = "#183941";
+        ctx.beginPath();
+        ctx.arc(...xy, 1.5, 0, 7);
+        ctx.fill();
+      }
+    }
+    async function load() {
+      let t = ++token;
+      buf = null;
+      f = fields[cases.value];
+      $("probe").textContent = "Loading field…";
+      let raw = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+      let data = await new Response(
+        new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer();
+      if (t !== token) return;
+      buf = new Int8Array(data);
+      build();
+      $("probe").textContent =
+        "Move over a section to read velocity and pressure.";
+    }
+    cases.onchange = load;
+    view.onchange = () => build();
+    slider.oninput = () => build(false);
+    $("motion").onclick = () => {
+      playing = !playing;
+      $("motion").textContent = playing ? "Pause trails" : "Resume trails";
+    };
+    cv.onpointerdown = (e) => {
+      if (view.value === "3d") {
+        drag = [e.clientX, e.clientY];
+        cv.setPointerCapture(e.pointerId);
+      }
+    };
+    cv.onpointerup = () => (drag = null);
+    cv.onpointercancel = cv.onpointerup;
+    cv.onpointermove = (e) => {
+      if (!buf) return;
+      if (drag) {
+        spin += (e.clientX - drag[0]) * 0.01;
+        tilt = clamp(tilt + (e.clientY - drag[1]) * 0.009, -1.4, 1.4);
+        drag = [e.clientX, e.clientY];
+        draw();
+        return;
+      }
+      if (view.value === "3d") return;
+      let r = cv.getBoundingClientRect(),
+        [a, b, c] = axes,
+        p = f.origin.slice();
+      p[a] += (e.clientX - r.left - box[0]) / box[2] - 0.5 * f.spacing[a];
+      p[b] +=
+        (cv.height - e.clientY + r.top - box[1]) / box[2] - 0.5 * f.spacing[b];
+      p[c] += slider.value * f.spacing[c];
+      let q = sample(p);
+      $("probe").textContent = q
+        ? "XYZ " +
+          p.map((v) => v.toFixed(0)).join(", ") +
+          " mm   ·   " +
+          q[3].toFixed(2) +
+          " Pa   ·   " +
+          Math.hypot(...q.slice(0, 3)).toFixed(2) +
+          " m/s"
+        : "Solid or outside field";
+    };
+    function animate(t) {
+      if (playing && buf && t - last > 45) {
+        clock += Math.min(0.1, (t - last) / 1000);
+        last = t;
+        draw();
+      }
+      requestAnimationFrame(animate);
+    }
+    new ResizeObserver(() => {
+      if (buf) build(false);
+    }).observe(cv);
+    load().catch((e) => ($("probe").textContent = e.message));
+    requestAnimationFrame(animate);
+  </script>
+</html>

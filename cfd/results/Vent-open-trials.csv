@@ -1,9 +1,0 @@
-profile,grid_mm,insert_envelope,sampled_min_cm2,net_intake_m3h,windward_pressure_Pa,spray_launched,near_seam,upper_crest_hits,through_roof,unsettled
-baseline,2.5,pass,50.66,34.14,377.4,6572,163,304,0,4
-low-supported,2.5,pass,50.66,33.87,386.7,6572,163,254,0,2
-shallow,2.5,pass,50.66,33.64,374.2,6572,164,306,0,2
-rounded,2.5,pass,50.71,33.64,376.9,6572,163,304,0,4
-baffle,2.5,pass,42.79,35.56,378.3,6572,163,307,0,3
-low,2.5,fail,,33.7,386.7,6572,162,254,0,2
-baseline-fine,1.6,pass,50.66,12.03,391.9,6572,113,333,0,0
-low-supported-fine,1.6,pass,50.66,12.43,389.6,6572,111,276,0,0

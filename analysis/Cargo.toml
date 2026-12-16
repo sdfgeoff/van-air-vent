@@ -1,0 +1,11 @@
+[package]
+name = "vent-analysis"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+vent-run = {path = "../run-format"}
+anyhow = "1"
+serde_json = "1"
+base64 = "0.22"
+flate2 = "1"

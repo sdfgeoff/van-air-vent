@@ -1,0 +1,16 @@
+[package]
+name = "vent-flow"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+wgpu = "24"
+pollster = "0.4"
+bytemuck = "1"
+vent-run = {path = "../run-format"}
+anyhow = "1"
+serde_json = "1"
+sha2 = "0.10"
+parry3d-f64 = "0.17"
+stl_io = "0.8"
+rayon = "1"
+serde = {version="1.0.228",features=["derive"]}
