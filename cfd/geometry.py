@@ -50,7 +50,6 @@ for side in (-1, 1):
     mask[np.broadcast_to(ridge, mask.shape)] = 1
 printed = np.zeros_like(mask, dtype=bool)
 stls = []
-doc = App.openDocument(str(Path("../revision-W/Vent-W.FCStd").resolve()))
 shield = next(
     (
         option
@@ -76,10 +75,24 @@ extension = {
     "--baffle": 24.0,
     "--canopy": 24.0,
 }.get(shield, 0.0)
+# The compact prototype is authored in FreeCAD. Historical trials still start
+# from W because they replace different parts of that revision's geometry.
+native_compact = (
+    shield is None
+    and {"--smooth-channel", "--full-round-lid"} <= set(sys.argv)
+    and not {"--flared-lid", "--round-lid"} & set(sys.argv)
+)
+assembly = "../revision-X/Vent-X.FCStd" if native_compact else "../revision-W/Vent-W.FCStd"
+doc = App.openDocument(str(Path(assembly).resolve()))
+finished = {"Lid": ("FinishedLid", "Full-Round-Lid.step"), "Curb": ("FinishedCurb", "Smooth-Curb.step")}
 for name in PART_NAMES:
     stl = out / (name + ".stl")
     shape = doc.getObject(name).Shape
-    if name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
+    if native_compact and name in finished:
+        feature, filename = finished[name]
+        shape = doc.getObject(feature).Shape
+        shape.exportStep(str(out / filename))
+    elif name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
         import Part
 
         # Revolve the outer void. Its flat ceiling is 12 mm above the roof.
@@ -117,7 +130,7 @@ for name in PART_NAMES:
         if "--smooth-channel" in sys.argv:
             assert shape.isValid() and len(shape.Solids) == 1
             shape.exportStep(str(out / "Smooth-Curb.step"))
-    if name == "Lid" and (
+    elif name == "Lid" and (
         shield or {"--round-lid", "--full-round-lid", "--flared-lid"} & set(sys.argv)
     ):
         import math
