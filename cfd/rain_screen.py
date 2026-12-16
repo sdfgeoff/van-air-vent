@@ -20,7 +20,14 @@ def drag(speed, diameter):
     return 0.75 * 1.2 / 1000 * 1.5e-5 / diameter**2 * cd_re
 
 
-def simulate(folder, spray=False, traces=False, gallery_radius=74, crest_impacts=False):
+def simulate(
+    folder,
+    spray=False,
+    traces=False,
+    gallery_radius=74,
+    crest_impacts=False,
+    seam_report=False,
+):
     grid, _, _, field = load(folder, "wind100")
     velocity = [np.ascontiguousarray(field[..., k]) for k in range(3)]
     mesh = vtkAppendPolyData()
@@ -65,6 +72,8 @@ def simulate(folder, spray=False, traces=False, gallery_radius=74, crest_impacts
         entered = crossed = wet = crest_hits = 0
         seen = np.zeros(len(pos), dtype=bool)
         near = seen.copy()
+        seam_seen = seen.copy()
+        seam_count = 0
         dt = 0.000025
         for _ in range(2400):
             if not len(pos):
@@ -95,10 +104,21 @@ def simulate(folder, spray=False, traces=False, gallery_radius=74, crest_impacts
                 solid[i] = wall.IntersectWithLine(
                     pos[i], end[i], 1e-6, hit_t, hit_pos, param, sub, cell
                 )
-                if crest_impacts and solid[i]:
+                if (crest_impacts or seam_report) and solid[i]:
                     hx, hy, hz = hit_pos
                     if 65 <= np.hypot(hx, hy) <= 72.3 and 12 <= hz <= 15.88:
                         crest_hits += 1
+            # An airborne arrival at a low annulus outside the flange is a
+            # near-seam exposure indicator. It does not measure joint leakage.
+            seam = (
+                (r < 75.5)
+                & (r >= 73.5)
+                & (end[:, 2] > 1.5)
+                & (end[:, 2] < 4.2)
+                & ~solid
+            )
+            seam_count += np.count_nonzero(seam & ~seam_seen)
+            seam_seen |= seam
             gallery = (r < gallery_radius) & (end[:, 2] < 24) & ~solid
             wet += np.count_nonzero(gallery & ~near)
             near |= gallery
@@ -118,9 +138,16 @@ def simulate(folder, spray=False, traces=False, gallery_radius=74, crest_impacts
                 for idx, point in zip(ids, end):
                     paths[idx].append(point.copy())
                 ids = ids[keep]
+            seam_seen = seam_seen[keep]
             pos, vel, seen, near = end[keep], vel[keep], seen[keep], near[keep]
         if traces:
             return [np.array(path) for path in paths]
+        if seam_report:
+            print(
+                f"{folder.name},{diameter * 1000:g},{x.size},{seam_count},{crest_hits},{entered},{len(pos)}",
+                flush=True,
+            )
+            continue
         if crest_impacts:
             print(
                 f"{folder.name},{'spray' if spray else 'rain'},{diameter * 1000:g},{x.size},{crest_hits}",
@@ -141,6 +168,7 @@ if __name__ == "__main__":
     parser.add_argument("--spray", action="store_true")
     parser.add_argument("--gallery-radius", type=float, default=74)
     parser.add_argument("--crest-impacts", action="store_true")
+    parser.add_argument("--seam-report", action="store_true")
     args = parser.parse_args()
     for folder in args.folders:
         simulate(
@@ -148,4 +176,5 @@ if __name__ == "__main__":
             args.spray,
             gallery_radius=args.gallery_radius,
             crest_impacts=args.crest_impacts,
+            seam_report=args.seam_report,
         )

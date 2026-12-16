@@ -124,7 +124,7 @@ rims = {
     "guard-flare": 85.4,
 }
 name = folder.name.removesuffix("-coarse").removesuffix("-intake")
-rim = rims[name]
+rim = 84.0 if folder.parent.name == "open-study" else rims[name]
 for r in (48.1, 50.1, 54, 60, 65, 68, 70, 71.5, 72.2, 74, 76, 78, 80, 82):
     ray = Part.makeLine(
         V(r * cos(pi / 8), r * sin(pi / 8), 0), V(r * cos(pi / 8), r * sin(pi / 8), 40)
@@ -151,7 +151,7 @@ if name == "side":
     )
 else:
     report("Outlet curtain including ridges", [area((rim, 0), (rim, underside(rim)))])
-if name == "baffle":
+if name == "baffle" and folder.parent.name != "open-study":
     report("Intermediate drip", [area((88, 0), (88, underside(88)))])
 if name in ("wind-ring", "guard-flare"):
     # Upper branch only. Extra air can pass below the deflector as well.
@@ -201,5 +201,15 @@ if name in ("twin", "filled"):
             area((r, 15.0), (r + d, underside(r + d)))
             for r in (74.1,)
             for d in (-2, -1, 0, 1, 2)
+        ],
+    )
+
+if folder.parent.name == "open-study":
+    report(
+        "Crest to lid including baffle",
+        [
+            area((r, 15.87), (end, underside(end)))
+            for r in (70.7, 71.3, 71.9, 72.1)
+            for end in (74, 76, 77.8, 78.3, 78.6, 79, 80)
         ],
     )

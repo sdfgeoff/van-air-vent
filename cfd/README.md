@@ -297,3 +297,30 @@ The lid STL hashes match. Minimum sampled area is 50.71 cm² for both.
 Results are in Vent-filled-intake.csv. Direct trajectories stop on contact;
 film transport and rebound are outside this comparison. A few fine droplets
 were still airborne at the 60 ms cutoff.
+
+### Open undercut, curb edge and internal baffle trials
+
+The matched reference is the open recess and 170.8 mm rounded lid. Recreate
+the trial source with the following commands from this directory:
+
+```sh
+mkdir -p runs/open-study
+git show d17d806:design/Vent.FCStd > runs/open-study/Base.FCStd
+python_env=/usr/lib/freecad/lib
+for profile in baseline low shallow rounded baffle low-supported; do
+    PYTHONPATH="$python_env" python open_trials.py "$profile"
+    dir="runs/open-study/$profile"
+    PYTHONPATH="$python_env" python geometry.py "$dir" 2.5 --assembly="$dir/Trial.FCStd" --smooth-channel --full-round-lid --surface
+done
+```
+
+Use the same headwind and intake solver settings as the filled-curb comparison
+above. For baseline and low-supported also voxelize the same trial documents
+at 1.6 mm into folders with suffix `-fine`, using each grid.json for solver
+dimensions and origin. Run `rain_screen.py --spray --seam-report FOLDER` on
+each field, saving its stdout as spray.csv. Run `weather_area.py FOLDER` with
+FreeCAD for each coarse CAD model and save stdout as area.log. The unsupported
+low trial fails the insert envelope check. Run open_results.py to collate.
+The near-seam count measures airborne droplets entering R73.5–75.5 mm,
+Z1.5–4.2 mm. Pressure samples use fluid cells in the windward 90-degree
+sector at R74–77 mm and the layer nearest Z3.9 mm. Neither is a seal leak test.
