@@ -58,7 +58,7 @@ def profiles():
     plt.close(fig)
 
 
-def flow_sections(cases, destination, heading):
+def flow_sections(cases, destination, heading, fan="fan off"):
     fig, axes = plt.subplots(
         2,
         2,
@@ -143,7 +143,7 @@ def flow_sections(cases, destination, heading):
             label=units,
             extend="both",
         )
-    fig.suptitle(f"{heading} at 100 km/h  ·  fan off", fontsize=16, weight="bold")
+    fig.suptitle(f"{heading} at 100 km/h  ·  {fan}", fontsize=16, weight="bold")
     fig.supxlabel(
         f"Vertical cut at x = {x[j]:.1f} mm (wind →)    •    Horizontal cut at z = {z[k]:.1f} mm (wind ↑)    •    {g['dx']} mm flow grid"
     )

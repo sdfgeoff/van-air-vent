@@ -284,3 +284,16 @@ document with git show and pass its path with --assembly=PATH to geometry.py for
 the baseline. Use the current document for the preferred trial with the same flags.
 Run rain_screen.py with --crest-impacts for the wetting metric and --spray to
 launch upward spray. Use compact_results.py to collate completed cases.
+
+### Filled curb under wind and fan suction
+
+At commit 7812589's geometry, build the alternative with
+`PYTHONPATH=/usr/lib/freecad/lib python filled_trial.py runs/filled-intake/Trial.FCStd`
+after creating its output directory. Voxelize with the compact prototype flags
+and that assembly override. Compare to the original at 2.5 mm, both with
+100 km/h headwind, -15 Pa fan forcing, 8191 solver steps, averaging from 7167.
+Trace both launch sets with rain_screen.py using the combined field as wind100.bin.
+The lid STL hashes match. Minimum sampled area is 50.71 cm² for both.
+Results are in Vent-filled-intake.csv. Direct trajectories stop on contact;
+film transport and rebound are outside this comparison. A few fine droplets
+were still airborne at the 60 ms cutoff.

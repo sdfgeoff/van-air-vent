@@ -111,6 +111,7 @@ rims = {
     "inset": 84.0,
     "high": 84.0,
     "twin": 87.0,
+    "filled": 87.0,
     "lid-flare": 85.4,
     "side": 94.0,
     "shield6": 90.0,
@@ -122,7 +123,7 @@ rims = {
     "wind-ring": 84.0,
     "guard-flare": 85.4,
 }
-name = folder.name.removesuffix("-coarse")
+name = folder.name.removesuffix("-coarse").removesuffix("-intake")
 rim = rims[name]
 for r in (48.1, 50.1, 54, 60, 65, 68, 70, 71.5, 72.2, 74, 76, 78, 80, 82):
     ray = Part.makeLine(
@@ -185,7 +186,7 @@ if name in ("lip", "inset", "high"):
         ],
     )
 
-if name == "twin":
+if name in ("twin", "filled"):
     report(
         "Splash lip to lid",
         [
