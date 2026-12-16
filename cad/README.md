@@ -36,32 +36,28 @@ The [120 mm fan STEP](reference/NF-A12x25_G2_Public-CAD.stp) is the mounting ref
 
 ## SolidCraft
 
-Open **Vent.sc** for the six installed printable parts. Start with the named
-parameters. **RoofOpening** sizes both ends of the roof interface.
-**RoofBoltCircle** places the eight clamp screws, curb pilots and insert lands.
-**FanHoleSpacing** sets the shared cabin fan mount pattern.
+Open **Vent.sc** for all six printable parts. Each body is built at its own
+mounting or seating face. The named Move feature following its last modeling
+operation places the finished body in the assembly. For example, **Bed curb on
+roof** places the underside of the curb at the installed bedding height.
 
-The **Continuous curb and rain channel** sketch revolves the complete curb.
-**UndercutDepth** measures inward from the flange rim to the deepest point of
-the channel. **ChannelRadius** rounds the channel, and **CrestRadius** controls
-the turn up to the lip. **Cut mesh retainer seat** cuts a separate rebate.
-**SeatOuterDiameter**, **RingRadialClearance**, **RingWidth** and
-**MeshAllowance** set the ring fit. **SeatDepth** measures down from the crest
-to the mesh bed.
+**SeatHeight** is the height from the underside of the curb to the mesh bed
+(12.75 mm). It sets the curb seat and ear support height. The ring and lid sit
+one compressed mesh thickness (**MeshAllowance**) above that bed. The fairing
+tip seats underneath it. Changing the seat height moves these three finished
+bodies together. Changing **BeddingHeight** moves all four exterior bodies.
+The nominal lid top is 30 mm above the roof; check that envelope after a stack
+height change.
 
-**RainOverlap** measures vertically from the drip edge to the crest (4.37 mm).
-**DripSetback** measures radially from the crest to the lowest point of the
-rounded drip edge (11.8 mm). These drive the skirt bottom and lid diameter.
-**LidBoltCircle** locates the four bosses, matching pilots and ear fasteners.
-**FanFaceToTip** sets the axial gap from the fan mounting face to the fairing.
-It is 4 mm at nominal assembly, before any recess of the actual rotor.
+Use the shared parameters for the roof opening, screw patterns, insert fit,
+mesh seat, ring clearance, hub and lid-to-crest fit. **RainOverlap** is the
+nominal vertical overlap at 0.30 mm compressed mesh thickness. **DripSetback**
+locates the drip edge radially relative to **CrestDiameter**.
 
-The sketches use dimensional and geometric constraints. The sketch origins
-are the built-in SolidCraft datums. Every other sketch point is unfixed.
-
-The lid's **ShellThickness** measures from its outer crown to the underside.
-**SkirtThickness** sets the wall at the rim. **FairingDiameter** controls the
-hub guide on both sides of the mesh. Each mounting-ear loft section is an ellipse.
+Edit part-specific dimensions on the sketch itself. For the channel and crest
+radii, open **Continuous curb and rain channel**. For crown thickness, skirt
+radius and outer bend, open **Crown and centre fairing section**. The sketches
+use radius, tangency, alignment and dimensional constraints.
 
 The SolidCraft and FreeCAD designs are independent. The existing CFD exporter
 reads the FreeCAD file. The SolidCraft rain channel and fairing are revised
