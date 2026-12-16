@@ -1,4 +1,12 @@
 design,angle_deg,launch,diameter_mm,released,near_outer_curb,over_inner_crest,through_roof,still_in_domain_at_60ms
+Compact full-round lid with curb cutout,0,rain,0.05,1643,104,0,0,1
+Compact full-round lid with curb cutout,0,rain,0.1,1643,132,0,0,0
+Compact full-round lid with curb cutout,0,rain,0.5,1643,167,0,0,0
+Compact full-round lid with curb cutout,0,rain,1.5,1643,140,0,0,0
+Compact full-round lid with curb cutout,0,spray,0.05,1643,356,0,0,0
+Compact full-round lid with curb cutout,0,spray,0.1,1643,367,0,0,0
+Compact full-round lid with curb cutout,0,spray,0.5,1643,418,0,0,0
+Compact full-round lid with curb cutout,0,spray,1.5,1643,428,0,0,0
 Previous flare,0,rain,0.05,1643,111,0,0,0
 Previous flare,0,rain,0.1,1643,134,0,0,0
 Previous flare,0,rain,0.5,1643,165,0,0,0

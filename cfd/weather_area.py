@@ -105,6 +105,7 @@ def underside(r):
 
 
 rims = {
+    "lid-full": 84.0,
     "lid-flare": 85.4,
     "side": 94.0,
     "shield6": 90.0,

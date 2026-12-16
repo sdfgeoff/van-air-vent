@@ -240,3 +240,11 @@ through the roof. An early preview accidentally included an inverted print STL
 in the tracer. The stored counts and both final fine-grid plots use the exact same
 installed-part list as the flow solver. Run `python weather_trails.py` for the
 matched droplet path illustration.
+
+The preferred compact prototype pairs `results/Full-Round-Lid.step` with
+`results/Smooth-Curb.step`. The lid is 170.8 mm across and 30 mm high. Its drip
+edge stands 11.5 mm above the roof and clears the nominal ridges by 4.5 mm.
+The smallest sampled passage is 50.66 cm² around the outer turn. At the 84 mm
+drip radius the outlet area is 51.38 cm². Lowering the whole rim by 1 mm removes
+2π × 84 mm × 1 mm from this section, leaving 46.10 cm². Keep the existing rim
+height for the 50 cm² target.

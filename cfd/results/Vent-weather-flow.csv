@@ -1,4 +1,6 @@
 design,angle_deg,case,grid_mm,inward_m3h,outward_m3h,net_outward_m3h,first_half_inward_m3h
+Compact full-round lid with curb cutout,0,wind100,2.5,38.249,7.345,-30.904,38.428
+Compact full-round lid with curb cutout,0,wind100,1.6,25.612,20.275,-5.337,25.89
 Previous flare,0,wind100,2.5,37.921,6.192,-31.729,36.991
 Previous flare,0,wind50,2.5,18.782,3.045,-15.737,18.272
 Previous flare,0,wind20,2.5,7.761,1.279,-6.482,7.706

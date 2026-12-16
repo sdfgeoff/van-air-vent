@@ -8,6 +8,7 @@ from results import metrics
 runs = Path("runs")
 out = Path("results")
 cases = {
+    "lid-full": ("Compact full-round lid with curb cutout", 0),
     "lid-flare": ("Previous flare", 0),
     "ref-yaw": ("Previous flare", 90),
     "lid-flare-quarter": ("Previous flare", 45),
