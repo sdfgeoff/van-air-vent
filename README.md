@@ -5,9 +5,9 @@ The editable assembly is [cad/Vent.FCStd](cad/Vent.FCStd). The roof opening is *
 | Directory | Owns |
 | --- | --- |
 | [cad](cad/) | FreeCAD assembly, export tool, assembly order and bill of materials |
-| [sim](sim/) | Installed mesh preparation, roof and fan boundary conditions, airflow solver, rain and roof-spray simulations |
-| [analysis](analysis/) | Airflow integrals and offline interactive sections and streamlines |
-| [run-format](run-format/) | Grid metadata and binary field reader shared by both Rust packages |
+| [cfd/sim](cfd/sim/) | Installed mesh preparation, roof and fan boundary conditions, airflow solver, rain and roof-spray simulations |
+| [cfd/analysis](cfd/analysis/) | Airflow integrals and offline interactive sections and streamlines |
+| [cfd/run-format](cfd/run-format/) | Grid metadata and binary field reader shared by both Rust packages |
 | [cases](cases/) | Reproducible solver settings |
 | [studies](studies/) | Selected comparisons from the design experiments |
 
@@ -17,12 +17,12 @@ From the repository root, with the FreeCAD Python modules, Rust, and a Vulkan co
 
 ```sh
 PYTHONPATH=/usr/lib/freecad/lib python cad/export.py build/assets
-cargo build --release --locked
-target/release/vent-flow flow build/assets/installed cases/headwind.json build/headwind
-target/release/vent-flow droplets build/headwind spray
-target/release/vent-flow droplets build/headwind rain
-target/release/vent-analysis summary build/headwind
-target/release/vent-analysis viewer build/headwind build/headwind.html
+cargo build --manifest-path cfd/Cargo.toml --workspace --release --locked
+cfd/target/release/vent-flow flow build/assets/installed cases/headwind.json build/headwind
+cfd/target/release/vent-flow droplets build/headwind spray
+cfd/target/release/vent-flow droplets build/headwind rain
+cfd/target/release/vent-analysis summary build/headwind
+cfd/target/release/vent-analysis viewer build/headwind build/headwind.html
 ```
 
 Open the HTML locally to move the horizontal or vertical cut plane and inspect streamlines. Installed meshes use the roof coordinate system in millimetres. For printing, use the separate bed-oriented files in `build/assets/print/`. Adjust the FreeCAD sketch, re-export, and choose a new run directory to compare designs. No fan manufacturer model is needed for this workflow.
