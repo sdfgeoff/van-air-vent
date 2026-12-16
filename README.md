@@ -9,7 +9,6 @@ The editable assembly is [cad/Vent.FCStd](cad/Vent.FCStd). The roof opening is *
 | [cfd/analysis](cfd/analysis/) | Airflow integrals and offline interactive sections and streamlines |
 | [cfd/run-format](cfd/run-format/) | Grid metadata and binary field reader shared by both Rust packages |
 | [cases](cases/) | Reproducible solver settings |
-| [studies](studies/) | Selected comparisons from the design experiments |
 
 ## Run the current design
 
@@ -27,4 +26,6 @@ cfd/target/release/vent-analysis viewer build/headwind build/headwind.html
 
 Open the HTML locally to move the horizontal or vertical cut plane and inspect streamlines. Installed meshes use the roof coordinate system in millimetres. For printing, use the separate bed-oriented files in `build/assets/print/`. Adjust the FreeCAD sketch, re-export, and choose a new run directory to compare designs. No fan manufacturer model is needed for this workflow.
 
-Older revision folders, drawings, fabrication aids, scripts and exports are available at tag **pre-layout-cleanup** (commit **2b58569**). Inspect a historical checkout separately with `git worktree add --detach ../vent-history pre-layout-cleanup`. The selected [curb study](studies/curb/) records the source and conditions of the most recent comparison.
+Older revision folders, drawings, fabrication aids, scripts and exports are available at tag **pre-layout-cleanup** (commit **2b58569**). Inspect a historical checkout separately with `git worktree add --detach ../vent-history pre-layout-cleanup`.
+
+Experiment results are published in the Ventilation forum topic. Reply 2021 is the integral-curb comparison.
