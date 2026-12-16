@@ -6,7 +6,7 @@ feature to edit it. Close the sketch and recompute to update the part.
 
 | Body | Where to edit |
 | --- | --- |
-| Roof curb | **Revolve curb section → Roof flange, rain channel and mesh seat**. Sketch X is radius and Y is height above the roof, in mm. Four loft sections define the mounting ear; a polar pattern repeats it four times. |
+| Roof curb | **Revolve rain wall → Rain channel, crest and mesh seat**. Sketch X is radius and Y is height above the roof, in mm. Double-click the named radius constraints (LowerLobeRadius, OuterCrestRadius, CrestTipRadius) to adjust the channel or lip. The mounting core has a separate section. Four loft sections define the mounting ear; a polar pattern repeats it four times. |
 | Lid | **Revolve lid shell → Crown and centre fairing section** controls the shell and inner air guide. A separate revolution and polar pattern form the insert bosses. |
 | Mesh retaining ring | Radial section under **Revolve mesh ring**. |
 | Central fairing tip | Radial section under **Revolve fairing tip**, including the centre screw seat. |
