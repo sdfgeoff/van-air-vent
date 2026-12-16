@@ -33,3 +33,11 @@ The assembly also uses adhesive for the mesh ring, roof bedding, cut-edge protec
 Install the inserts. Fit the mesh on the curb and bond the retaining ring, leaving the screw passages clear. Install the lid with four screws from below, then the fairing tip with its centre screw. Bed the completed outside assembly on the roof. Clamp it through the internal mount, then install the fan and cabin guard. The six print meshes are exported in bed orientation. Check physical fit, water ingress and rotor clearance on the prototype.
 
 The [120 mm fan STEP](reference/NF-A12x25_G2_Public-CAD.stp) is the mounting reference for the current assembly. The [140 mm fan STEP](reference/NF-A14x25_G2_Public-CAD.stp) belongs to the earlier prototype. Both downloads include the same [manufacturer notes](reference/Noctua.txt). The simulator uses an annular fan model.
+
+## SolidCraft
+
+Open **Vent.sc** in SolidCraft to edit the six installed printable bodies. The
+**Rain channel, crest and mesh seat** sketch controls the curb profile and
+**Crown and centre fairing section** controls the lid. Edit **FanHoleSpacing**
+to change the shared cabin mounting pattern (105 mm nominal). The SolidCraft
+and FreeCAD files are independent. The existing CFD export uses the FreeCAD file.
