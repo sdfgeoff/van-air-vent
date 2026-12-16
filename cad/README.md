@@ -49,6 +49,16 @@ the turn up to the lip. **Cut mesh retainer seat** cuts a separate rebate.
 **MeshAllowance** set the ring fit. **SeatDepth** measures down from the crest
 to the mesh bed.
 
+**RainOverlap** measures vertically from the drip edge to the crest (4.37 mm).
+**DripSetback** measures radially from the crest to the lowest point of the
+rounded drip edge (11.8 mm). These drive the skirt bottom and lid diameter.
+**LidBoltCircle** locates the four bosses, matching pilots and ear fasteners.
+**FanFaceToTip** sets the axial gap from the fan mounting face to the fairing.
+It is 4 mm at nominal assembly, before any recess of the actual rotor.
+
+The sketches use dimensional and geometric constraints. The sketch origins
+are the built-in SolidCraft datums. Every other sketch point is unfixed.
+
 The lid's **ShellThickness** measures from its outer crown to the underside.
 **SkirtThickness** sets the wall at the rim. **FairingDiameter** controls the
 hub guide on both sides of the mesh. Each mounting-ear loft section is an ellipse.
