@@ -241,10 +241,46 @@ in the tracer. The stored counts and both final fine-grid plots use the exact sa
 installed-part list as the flow solver. Run `python weather_trails.py` for the
 matched droplet path illustration.
 
-The preferred compact prototype pairs `results/Full-Round-Lid.step` with
+The original single-crest compact prototype pairs `results/Full-Round-Lid.step` with
 `results/Smooth-Curb.step`. The lid is 170.8 mm across and 30 mm high. Its drip
 edge stands 11.5 mm above the roof and clears the nominal ridges by 4.5 mm.
 The smallest sampled passage is 50.66 cm² around the outer turn. At the 84 mm
 drip radius the outlet area is 51.38 cm². Lowering the whole rim by 1 mm removes
 2π × 84 mm × 1 mm from this section, leaving 46.10 cm². Keep the existing rim
 height for the 50 cm² target.
+
+### Compact drained curb study
+
+The current native assembly is `../design/Vent.FCStd`. The two-crest curb
+(`twin` in the CSVs) adds a 15 mm high rounded splash lip below the cover with
+eight full-height 7 mm drain gaps, 45° apart. Its widest diameter is 150.5 mm.
+The rounded cap is 176.8 mm in diameter and rises 30 mm above the roof. The roof
+hole, bolt pattern and removable mesh retainer carry over. The curb gained 11.7 cm³
+of solid material. Both bed-oriented STL exports are closed manifold meshes.
+
+Compared with the single-crest vent, fine-grid 100 km/h inward flow at the
+roof changed from 25.6 to 22.5 m³/h. The 2.5 mm grid gave 38.2 to 36.8 m³/h.
+At 45° on the coarse grid the change went the other way (12.1 to 13.8 m³/h).
+For the coarse-grid 15 Pa actuator in still air, intake was 26.1 to 27.1 m³/h
+and exhaust was 24.9 to 26.5 m³/h. The minimum sampled geometric passage is
+50.71 cm². The roof ridges are included.
+
+For each orientation and lid, 6,572 droplets were released per launch scenario.
+The upper-crest metric counts first CAD impacts at radius 65–72.3 mm and height
+12–15.88 mm, on the original upper curb or retaining ring. The added outer
+crest is outside that measurement region at those heights. Fine-grid headwind
+roof-spray hits there fell from 336 to 41; no headwind particle crossed through
+the roof opening in either design. This test ends at first impact. It cannot
+predict splash after impact, water films, drain clogging or real leakage.
+`Vent-compact-crest.csv` also gives matched oblique-wind and crosswind results.
+The outer-gallery counters measure penetration to fixed radii; the air volume
+inside those radii changes when a lip is added.
+
+The other trial names are `shoulder` (solid sloping fill in the recess), `lip`
+(8.7 mm splash lip; rejected at 49.06 cm²), `inset` (same lip moved inward 1.6 mm)
+and `high` (inset lip raised 2.4 mm). `lid-full` is the baseline from commit
+d17d806. To reproduce baseline vs preferred geometry, export that earlier native
+document with git show and pass its path with --assembly=PATH to geometry.py for
+the baseline. Use the current document for the preferred trial with the same flags.
+Run rain_screen.py with --crest-impacts for the wetting metric and --spray to
+launch upward spray. Use compact_results.py to collate completed cases.

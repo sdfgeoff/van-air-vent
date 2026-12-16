@@ -1,0 +1,25 @@
+Minimum clearance to a roof ridge (mm) 4.5
+Guard: 73.16 cm2
+Fan swept annulus, assumed diameter 112 and hub 42: 84.67 cm2
+Axial passage: 55.51 cm2
+Mesh net: 82.72 cm2
+Crest oblique: 50.71 cm2
+Radial r=48.1: 58.78 cm2
+Radial r=50.1: 59.91 cm2
+Radial r=54: 64.25 cm2
+Radial r=60: 63.07 cm2
+Radial r=65: 57.29 cm2
+Radial r=68: 52.26 cm2
+Radial r=70: 52.47 cm2
+Radial r=71.5: 52.25 cm2
+Radial r=72.2: 81.09 cm2
+Radial r=74: 86.26 cm2
+Radial r=76: 130.49 cm2
+Radial r=78: 128.81 cm2
+Radial r=80: 124.21 cm2
+Radial r=82: 117.56 cm2
+Shoulder diagonals: 56.42 cm2
+Turn annulus: 58.08 cm2
+Outlet curtain including ridges: 51.37 cm2
+Splash lip to lid: 52.99 cm2
+Over splash lip: 57.99 cm2

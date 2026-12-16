@@ -83,14 +83,24 @@ native_compact = (
     and not {"--flared-lid", "--round-lid"} & set(sys.argv)
 )
 assembly = "../design/Vent.FCStd" if native_compact else "../revision-W/Vent-W.FCStd"
-doc = App.openDocument(str(Path(assembly).resolve()))
-finished = {"Lid": ("FinishedLid", "Full-Round-Lid.step"), "Curb": ("FinishedCurb", "Smooth-Curb.step")}
+trial_doc = next(
+    (arg.split("=", 1)[1] for arg in sys.argv if arg.startswith("--assembly=")), None
+)
+if trial_doc and not native_compact:
+    sys.exit("--assembly requires the compact prototype flags")
+doc = App.openDocument(str(Path(trial_doc or assembly).resolve()))
+finished = {
+    "Lid": ("FinishedLid", "Full-Round-Lid.step"),
+    "Curb": ("FinishedCurb", "Smooth-Curb.step"),
+}
 for name in PART_NAMES:
     stl = out / (name + ".stl")
     shape = doc.getObject(name).Shape
     if native_compact and name in finished:
         feature, filename = finished[name]
-        shape = doc.getObject(feature).Shape
+        shape = doc.getObject(
+            "RainCurb" if name == "Curb" and doc.getObject("RainCurb") else feature
+        ).Shape
         shape.exportStep(str(out / filename))
     elif name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
         import Part

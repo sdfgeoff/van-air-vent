@@ -106,6 +106,11 @@ def underside(r):
 
 rims = {
     "lid-full": 84.0,
+    "shoulder": 84.0,
+    "lip": 84.0,
+    "inset": 84.0,
+    "high": 84.0,
+    "twin": 87.0,
     "lid-flare": 85.4,
     "side": 94.0,
     "shield6": 90.0,
@@ -161,4 +166,39 @@ if name in ("wind-ring", "guard-flare"):
             if name == "guard-flare"
         ]
         or [area((84, 0), (84, underside(84)))],
+    )
+
+if name in ("lip", "inset", "high"):
+    # Check the oblique annular gap between the added sill and the rolled lid.
+    report(
+        "Splash lip to lid",
+        [
+            area(
+                (
+                    r - (1.6 if name in ("inset", "high") else 0),
+                    z + (2.4 if name == "high" else 0),
+                ),
+                (end, underside(end)),
+            )
+            for r, z in ((71.6, 7.55), (72.75, 8.7), (73.56, 8.36), (73.9, 7.55))
+            for end in (82.65, 82.9, 83.2, 83.6, 84.0)
+        ],
+    )
+
+if name == "twin":
+    report(
+        "Splash lip to lid",
+        [
+            area((r + 1.35, z + 6.3), (end, underside(end)))
+            for r, z in ((71.6, 7.55), (72.75, 8.7), (73.56, 8.36), (73.9, 7.55))
+            for end in (85.65, 85.9, 86.2, 86.6, 87.0)
+        ],
+    )
+    report(
+        "Over splash lip",
+        [
+            area((r, 15.0), (r + d, underside(r + d)))
+            for r in (74.1,)
+            for d in (-2, -1, 0, 1, 2)
+        ],
     )

@@ -1,6 +1,5 @@
 """Trace first impacts of point droplets through time-averaged 100 km/h fields."""
 
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +20,7 @@ def drag(speed, diameter):
     return 0.75 * 1.2 / 1000 * 1.5e-5 / diameter**2 * cd_re
 
 
-def simulate(folder, spray=False, traces=False):
+def simulate(folder, spray=False, traces=False, gallery_radius=74, crest_impacts=False):
     grid, _, _, field = load(folder, "wind100")
     velocity = [np.ascontiguousarray(field[..., k]) for k in range(3)]
     mesh = vtkAppendPolyData()
@@ -63,7 +62,7 @@ def simulate(folder, spray=False, traces=False):
             pos, vel = pos[take], vel[take]
             ids = np.arange(len(pos))
             paths = [[point.copy()] for point in pos]
-        entered = crossed = wet = 0
+        entered = crossed = wet = crest_hits = 0
         seen = np.zeros(len(pos), dtype=bool)
         near = seen.copy()
         dt = 0.000025
@@ -96,7 +95,11 @@ def simulate(folder, spray=False, traces=False):
                 solid[i] = wall.IntersectWithLine(
                     pos[i], end[i], 1e-6, hit_t, hit_pos, param, sub, cell
                 )
-            gallery = (r < 74) & (end[:, 2] < 24) & ~solid
+                if crest_impacts and solid[i]:
+                    hx, hy, hz = hit_pos
+                    if 65 <= np.hypot(hx, hy) <= 72.3 and 12 <= hz <= 15.88:
+                        crest_hits += 1
+            gallery = (r < gallery_radius) & (end[:, 2] < 24) & ~solid
             wet += np.count_nonzero(gallery & ~near)
             near |= gallery
             under = (r < 62) & (end[:, 2] < 27.5) & (end[:, 2] > 15.87) & ~solid
@@ -118,6 +121,12 @@ def simulate(folder, spray=False, traces=False):
             pos, vel, seen, near = end[keep], vel[keep], seen[keep], near[keep]
         if traces:
             return [np.array(path) for path in paths]
+        if crest_impacts:
+            print(
+                f"{folder.name},{'spray' if spray else 'rain'},{diameter * 1000:g},{x.size},{crest_hits}",
+                flush=True,
+            )
+            continue
         print(
             f"{folder.name},{'spray' if spray else 'rain'},{diameter * 1000:g},{x.size},{wet},{crossed},{entered},{len(pos)}",
             flush=True,
@@ -125,5 +134,18 @@ def simulate(folder, spray=False, traces=False):
 
 
 if __name__ == "__main__":
-    for name in (a for a in sys.argv[1:] if a != "--spray"):
-        simulate(Path(name), "--spray" in sys.argv)
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folders", type=Path, nargs="+")
+    parser.add_argument("--spray", action="store_true")
+    parser.add_argument("--gallery-radius", type=float, default=74)
+    parser.add_argument("--crest-impacts", action="store_true")
+    args = parser.parse_args()
+    for folder in args.folders:
+        simulate(
+            folder,
+            args.spray,
+            gallery_radius=args.gallery_radius,
+            crest_impacts=args.crest_impacts,
+        )
