@@ -32,7 +32,7 @@ def feature(name, shape):
     return obj
 
 
-if variant in ("low", "low-supported", "shallow"):
+if variant in ("low", "low-supported", "low-blended", "shallow"):
     # Preserve both end tangents where the cut rejoins the original curb.
     radius, height = (66, 8.5) if variant.startswith("low") else (68, 10)
     cutter = revolve(
@@ -50,13 +50,49 @@ if variant in ("low", "low-supported", "shallow"):
             [(90, 4.2), (71.8, 4.2)],
         ]
     )
-    if variant == "low-supported":
+    if variant in ("low-supported", "low-blended"):
         for n in range(8):
             a = n * pi / 4
             # Preserve the native body around every roof-clamp insert.
             boss = Part.makeCylinder(4.8, 8.6, V(62.5 * cos(a), 62.5 * sin(a), 1.5))
             cutter = cutter.cut(boss)
     doc.FinishedCurb.Tool = feature("TrialChannel", cutter)
+    if variant == "low-blended":
+        # Blend the old flank-to-crest corner. Use the CAD surface normals
+        # at the endpoints to match both tangents in the radial section.
+        doc.recompute()
+        curb = doc.FinishedCurb.Shape
+
+        def flank(z):
+            ray = Part.makeLine(V(71, 0, z), V(73, 0, z))
+            return max(vertex.Point.x for vertex in curb.section(ray).Vertexes)
+
+        z0, z1 = 13.95, 14.85
+        dz = (z1 - z0) / 3
+
+        def slope(z):
+            return (flank(z + 0.001) - flank(z - 0.001)) / 0.002
+
+        r0, r1 = flank(z0), flank(z1)
+        blend = revolve(
+            [
+                [
+                    (r0, z0),
+                    (r0 + dz * slope(z0), z0 + dz),
+                    (r1 - dz * slope(z1), z1 - dz),
+                    (r1, z1),
+                ],
+                [(r1, z1), (71.5, z1)],
+                [(71.5, z1), (71.5, z0)],
+                [(71.5, z0), (r0, z0)],
+            ]
+        )
+        merged = doc.addObject("Part::Fuse", "RainCurb")
+        merged.Base = doc.FinishedCurb
+        merged.Tool = feature("FlankBlend", blend)
+        merged.Refine = True
+        doc.recompute()
+        assert len(merged.Shape.Solids) == 1 and merged.Shape.isValid()
 elif variant == "baffle":
     rib = revolve(
         [
