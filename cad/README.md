@@ -36,8 +36,23 @@ The [120 mm fan STEP](reference/NF-A12x25_G2_Public-CAD.stp) is the mounting ref
 
 ## SolidCraft
 
-Open **Vent.sc** in SolidCraft to edit the six installed printable bodies. The
-**Rain channel, crest and mesh seat** sketch controls the curb profile and
-**Crown and centre fairing section** controls the lid. Edit **FanHoleSpacing**
-to change the shared cabin mounting pattern (105 mm nominal). The SolidCraft
-and FreeCAD files are independent. The existing CFD export uses the FreeCAD file.
+Open **Vent.sc** for the six installed printable parts. Start with the named
+parameters. **RoofOpening** sizes both ends of the roof interface.
+**RoofBoltCircle** places the eight clamp screws, curb pilots and insert lands.
+**FanHoleSpacing** sets the shared cabin fan mount pattern.
+
+The **Continuous curb and rain channel** sketch revolves the complete curb.
+**UndercutDepth** measures inward from the flange rim to the deepest point of
+the channel. **ChannelRadius** rounds the channel, and **CrestRadius** controls
+the turn up to the lip. **Cut mesh retainer seat** cuts a separate rebate.
+**SeatOuterDiameter**, **RingRadialClearance**, **RingWidth** and
+**MeshAllowance** set the ring fit. **SeatDepth** measures down from the crest
+to the mesh bed.
+
+The lid's **ShellThickness** measures from its outer crown to the underside.
+**SkirtThickness** sets the wall at the rim. **FairingDiameter** controls the
+hub guide on both sides of the mesh. Each mounting-ear loft section is an ellipse.
+
+The SolidCraft and FreeCAD designs are independent. The existing CFD exporter
+reads the FreeCAD file. The SolidCraft rain channel and fairing are revised
+profiles, so earlier simulation results describe a different geometry.
