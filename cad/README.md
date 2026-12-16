@@ -1,17 +1,21 @@
-Open **Vent.FCStd** to edit the current open-undercut prototype. The rounded lid
-is 170.8 mm across. The lower rain channel, upper lip and mesh seat are all
-drawn in one radial section.
+# Editing the vent in Part Design
 
-1. Open **Curb — integral rain channel → CurbWithMounts → CurbRevolution → Curb
-   section — bedding, lower channel and crest**. In the sketch, horizontal
-   coordinates are radii and vertical coordinates are heights above the roof,
-   in millimetres. The section revolves around the vertical centreline.
-2. **MountingCore** retains the four lid attachments and eight insert lands.
-   **InsertBores** cuts the eight roof-clamp insert pockets after the revolution.
-3. Edit **Rounded lid rim profile** to change the lid. Close the sketch and
-   recompute to update the assembly.
+Open **Vent.FCStd** and select the **Part Design** workbench. Each printed part
+is a Body in its installed position. Expand a Body and double-click a sketch or
+feature to edit it. Close the sketch and recompute to update the part.
 
-Commit 7812589 contains the drained two-crest prototype. Run the exporter from the root as described in the [project README](../README.md).
+| Body | Where to edit |
+| --- | --- |
+| Roof curb | **Revolve curb section → Roof flange, rain channel and mesh seat**. Sketch X is radius and Y is height above the roof, in mm. Four loft sections define the mounting ear; a polar pattern repeats it four times. |
+| Lid | **Revolve lid shell → Crown and centre fairing section** controls the shell and inner air guide. A separate revolution and polar pattern form the insert bosses. |
+| Mesh retaining ring | Radial section under **Revolve mesh ring**. |
+| Central fairing tip | Radial section under **Revolve fairing tip**, including the centre screw seat. |
+| Interior clamping plate | Plate pad, collar, and **Tapered throat** groove. Separate hole and pocket features define the roof countersinks and fan insert pockets. |
+| Cabin fan guard | Frame pad, fan aperture, spokes, concentric ribs, and fan screw countersinks. |
+
+**Mounting dimensions → FanHoleSpacing** sets the square screw pattern for both
+cabin parts (105 mm as drawn). The roof pattern and lid attachments have their
+own sketches. Export the assembly as described in the [project README](../README.md).
 
 ## Per-vent bill of materials
 
