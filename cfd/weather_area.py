@@ -213,3 +213,17 @@ if folder.parent.name == "open-study":
             for end in (74, 76, 77.8, 78.3, 78.6, 79, 80)
         ],
     )
+
+if folder.name.startswith("native-"):
+    extension = float(folder.name.split("-")[1])
+    report(
+        "Extended crest to rounded lid",
+        [
+            area(
+                (r, curb.common(Part.makeLine(V(r, 0, 0), V(r, 0, 20))).BoundBox.ZMax),
+                (end, underside(end)),
+            )
+            for r in (72 + extension, 72.10 + extension, 72.17 + extension)
+            for end in (75, 77, 78, 79, 80, 81, 82, 82.7, 83.0)
+        ],
+    )

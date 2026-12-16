@@ -27,6 +27,7 @@ def simulate(
     gallery_radius=74,
     crest_impacts=False,
     seam_report=False,
+    crest_radius=72.3,
 ):
     grid, _, _, field = load(folder, "wind100")
     velocity = [np.ascontiguousarray(field[..., k]) for k in range(3)]
@@ -106,7 +107,7 @@ def simulate(
                 )
                 if (crest_impacts or seam_report) and solid[i]:
                     hx, hy, hz = hit_pos
-                    if 65 <= np.hypot(hx, hy) <= 72.3 and 12 <= hz <= 15.88:
+                    if 65 <= np.hypot(hx, hy) <= crest_radius and 12 <= hz <= 15.88:
                         crest_hits += 1
             # An airborne arrival at a low annulus outside the flange is a
             # near-seam exposure indicator. It does not measure joint leakage.
@@ -168,6 +169,7 @@ if __name__ == "__main__":
     parser.add_argument("--spray", action="store_true")
     parser.add_argument("--gallery-radius", type=float, default=74)
     parser.add_argument("--crest-impacts", action="store_true")
+    parser.add_argument("--crest-radius", type=float, default=72.3)
     parser.add_argument("--seam-report", action="store_true")
     args = parser.parse_args()
     for folder in args.folders:
@@ -177,4 +179,5 @@ if __name__ == "__main__":
             gallery_radius=args.gallery_radius,
             crest_impacts=args.crest_impacts,
             seam_report=args.seam_report,
+            crest_radius=args.crest_radius,
         )

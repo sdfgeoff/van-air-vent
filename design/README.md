@@ -1,15 +1,15 @@
-Open **Vent.FCStd** and edit this file in place. The current prototype has a rounded
-176.8 mm lid and a drained outer crest integrated into the curb.
+Open **Vent.FCStd** to edit the current open-undercut prototype. The rounded lid
+is 170.8 mm across. The lower rain channel, upper lip and mesh seat are all
+drawn in one radial section.
 
-1. Under **Rounded lid → Rounded lid rim**, edit **Rounded crown profile (wider mouth)**.
-2. Under **Curb with drained outer crest**, expand **DrainedLip** to find
-   **Rounded outer crest → Outer crest profile** and **Eight radial drain gaps**.
-   Four crossing slot tools cut the eight openings. The original recessed channel
-   is under **Curb with recessed rain channel → Curb cutout**.
-3. Sketch horizontal coordinates are radii and vertical coordinates are heights
-   in millimetres. Close the sketch and recompute the document.
+1. Open **Curb — integral rain channel → CurbWithMounts → CurbRevolution → Curb
+   section — bedding, lower channel and crest**. In the sketch, horizontal
+   coordinates are radii and vertical coordinates are heights above the roof,
+   in millimetres. The section revolves around the vertical centreline.
+2. **MountingCore** retains the four lid attachments and eight insert lands.
+   **InsertBores** cuts the eight roof-clamp insert pockets after the revolution.
+3. Edit **Rounded lid rim profile** to change the lid. Close the sketch and
+   recompute to update the assembly.
 
-The existing interior mount, mesh retaining ring, fairing tip, fan guard and
-hardware fit this assembly. The CFD geometry exporter reads these native solids
-with the flags --smooth-channel and --full-round-lid. Git commit d17d806 contains
-the preceding single-crest design.
+Commit 7812589 contains the drained two-crest prototype. For the CFD exporter
+use --smooth-channel --full-round-lid to select the finished CAD solids.

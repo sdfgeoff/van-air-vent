@@ -95,12 +95,14 @@ finished = {
 }
 for name in PART_NAMES:
     stl = out / (name + ".stl")
-    shape = doc.getObject(name).Shape
+    source = name
     if native_compact and name in finished:
-        feature, filename = finished[name]
-        shape = doc.getObject(
-            "RainCurb" if name == "Curb" and doc.getObject("RainCurb") else feature
-        ).Shape
+        source, _ = finished[name]
+        if name == "Curb" and doc.getObject("RainCurb"):
+            source = "RainCurb"
+    shape = doc.getObject(source).Shape
+    if native_compact and name in finished:
+        _, filename = finished[name]
         shape.exportStep(str(out / filename))
     elif name == "Curb" and ({"--channel", "--smooth-channel"} & set(sys.argv)):
         import Part

@@ -251,7 +251,7 @@ height for the 50 cm² target.
 
 ### Compact drained curb study
 
-The current native assembly is `../design/Vent.FCStd`. The two-crest curb
+The native assembly in commit 7812589 is the two-crest prototype. Its curb
 (`twin` in the CSVs) adds a 15 mm high rounded splash lip below the cover with
 eight full-height 7 mm drain gaps, 45° apart. Its widest diameter is 150.5 mm.
 The rounded cap is 176.8 mm in diameter and rises 30 mm above the roof. The roof
@@ -324,3 +324,16 @@ low trial fails the insert envelope check. Run open_results.py to collate.
 The near-seam count measures airborne droplets entering R73.5–75.5 mm,
 Z1.5–4.2 mm. Pressure samples use fluid cells in the windward 90-degree
 sector at R74–77 mm and the layer nearest Z3.9 mm. Neither is a seal leak test.
+
+### Editable one-piece curb section
+
+The current design/Vent.FCStd has a native CurbProfile sketch feeding a 360°
+revolution. The integral upper curve runs from the lower lobe to the crest.
+Only the mounting core and insert bores are separate features. To recreate the
+two directly authored trials, use the open-study Base.FCStd from d17d806 and
+run native_curb.py with the lip extension (0 or 1.5 mm) and output folder.
+Use the preceding open-study wind and intake settings at both spacings. Count
+direct upper impacts over R65–75 mm for both profiles so the wider tip is
+included. Save the --spray --seam-report --crest-radius 75 output to
+full-crest.csv. Save weather_area.py output to verified-area.log, then run
+native_results.py. The 1.5 mm extension fails the sampled area requirement.
