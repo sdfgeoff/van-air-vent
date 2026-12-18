@@ -42,8 +42,8 @@ fn viewer(f: &Field, destination: &Path) -> Result<()> {
     }
     let mut zipped = GzEncoder::new(Vec::new(), Compression::fast());
     for z in 0..g.nz {
-        for y in (0..g.ny).step_by(2) {
-            for x in (0..g.nx).step_by(2) {
+        for y in 0..g.ny {
+            for x in 0..g.nx {
                 let i = g.index(x, y, z);
                 let packed: [u8; 4] = std::array::from_fn(|k| {
                     if f.mask[i] == 1 {
@@ -56,8 +56,8 @@ fn viewer(f: &Field, destination: &Path) -> Result<()> {
             }
         }
     }
-    let fields = json!({"flow":{"shape":[g.nz,g.ny.div_ceil(2),g.nx.div_ceil(2)],"origin":g.origin,
-        "spacing":[g.dx*2.,g.dx*2.,g.dx],"scales":scales,"limit":scales[3],"name":"Mean airflow","data":STANDARD.encode(zipped.finish()?)}});
+    let fields = json!({"flow":{"shape":[g.nz,g.ny,g.nx],"origin":g.origin,
+        "spacing":[g.dx,g.dx,g.dx],"scales":scales,"limit":scales[3],"name":"Mean airflow","data":STANDARD.encode(zipped.finish()?)}});
     let html = include_str!("../viewer.html").replace("/*FIELD_DATA*/ {}", &fields.to_string());
     fs::write(destination, html)?;
     Ok(())
