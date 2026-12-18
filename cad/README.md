@@ -1,8 +1,14 @@
-# Editing the vent in Part Design
+# Editing the vent
 
-Open **Vent.FCStd** and select the **Part Design** workbench. Each printed part
-is a Body in its installed position. Expand a Body and double-click a sketch or
-feature to edit it. Close the sketch and recompute to update the part.
+The current model is **Vent.sc**, edited in the SolidCraft app; see
+[SolidCraft](#solidcraft) below. `cad/export.py` exports it for printing and
+CFD headlessly, with no app open. **Vent.FCStd** is a legacy FreeCAD copy of
+an earlier, independent design, kept for reference.
+
+To edit the legacy FreeCAD copy, open **Vent.FCStd** and select the **Part
+Design** workbench. Each printed part is a Body in its installed position.
+Expand a Body and double-click a sketch or feature to edit it. Close the
+sketch and recompute to update the part.
 
 | Body | Where to edit |
 | --- | --- |
@@ -46,8 +52,9 @@ roof** places the underside of the curb at the installed bedding height.
 one compressed mesh thickness (**MeshAllowance**) above that bed. The fairing
 tip seats underneath it. Changing the seat height moves these three finished
 bodies together. Changing **BeddingHeight** moves all four exterior bodies.
-The nominal lid top is 30 mm above the roof; check that envelope after a stack
-height change.
+The nominal lid top is 30 mm above the roof (the curb underside sits at
+z=0, one **BeddingHeight** above the roof sheet); check that envelope after a
+stack height change.
 
 Use the shared parameters for the roof opening, screw patterns, insert fit,
 mesh seat, ring clearance, hub and lid-to-crest fit. **RainOverlap** is the
@@ -59,6 +66,17 @@ radii, open **Continuous curb and rain channel**. For crown thickness, skirt
 radius and outer bend, open **Crown and centre fairing section**. The sketches
 use radius, tangency, alignment and dimensional constraints.
 
-The SolidCraft and FreeCAD designs are independent. The existing CFD exporter
-reads the FreeCAD file. The SolidCraft rain channel and fairing are revised
-profiles, so earlier simulation results describe a different geometry.
+`cad/export.py` drives `solidcraft-cli` in one headless run: it marks each
+part's print face, writes the bed-oriented STLs in `build/assets/print/`, and
+writes the whole assembly as a single mesh, `build/assets/installed/Vent.stl`
+(plus `Vent.step`), with `meshes.json` for the solver. The design file itself
+is never modified. The fan reference geometry in the assembly (impeller, mount
+pads, label) is not exported; the solver models the fan as an annular
+actuator. Print faces are points in `export.py`; if a design edit moves a face
+out from under one, the export fails and the point must be updated (or the
+face marked in the app instead).
+
+The SolidCraft rain channel and fairing are revised profiles, and the export
+places the curb underside at z=0 rather than the legacy model's z=1.5, so
+simulation results produced before this migration describe a different
+geometry.
