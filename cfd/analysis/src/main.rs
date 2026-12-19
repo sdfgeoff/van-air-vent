@@ -58,7 +58,12 @@ fn viewer(f: &Field, destination: &Path) -> Result<()> {
     }
     let fields = json!({"flow":{"shape":[g.nz,g.ny,g.nx],"origin":g.origin,
         "spacing":[g.dx,g.dx,g.dx],"scales":scales,"limit":scales[3],"name":"Mean airflow","data":STANDARD.encode(zipped.finish()?)}});
-    let html = include_str!("../viewer.html").replace("/*FIELD_DATA*/ {}", &fields.to_string());
+    let html = include_str!("../viewer.html")
+        .replace(
+            "/*THREE_BUNDLE*/ {}",
+            include_str!("../vendor/three-bundle.js"),
+        )
+        .replace("/*FIELD_DATA*/ {}", &fields.to_string());
     fs::write(destination, html)?;
     Ok(())
 }

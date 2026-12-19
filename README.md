@@ -24,7 +24,7 @@ cfd/target/release/vent-analysis summary build/headwind
 cfd/target/release/vent-analysis viewer build/headwind build/headwind.html
 ```
 
-Open the HTML locally to move the horizontal or vertical cut plane and inspect streamlines. The installed mesh (`installed/Vent.stl`, the whole assembly in one file) uses the roof coordinate system in millimetres. For printing, use the separate bed-oriented files in `build/assets/print/`. Adjust the SolidCraft model, re-export, and choose a new run directory to compare designs. No fan manufacturer model is needed for this workflow.
+Open the HTML locally to orbit the scene, move the adjustable cut plane and inspect streamlines. The installed mesh (`installed/Vent.stl`, the whole assembly in one file) uses the roof coordinate system in millimetres. For printing, use the separate bed-oriented files in `build/assets/print/`. Adjust the SolidCraft model, re-export, and choose a new run directory to compare designs. No fan manufacturer model is needed for this workflow.
 
 Older revision folders, drawings, fabrication aids, scripts and exports are available at tag **pre-layout-cleanup** (commit **2b58569**). Inspect a historical checkout separately with `git worktree add --detach ../vent-history pre-layout-cleanup`.
 

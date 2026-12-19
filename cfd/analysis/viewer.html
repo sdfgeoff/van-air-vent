@@ -41,7 +41,8 @@
       padding: 15px;
       border: 1px solid #bbc7c4;
     }
-    label {
+    label,
+    .ctrl {
       display: grid;
       gap: 4px;
       font-size: 14px;
@@ -58,6 +59,14 @@
       border: 1px solid #91a8a6;
       background: white;
       color: #16383d;
+    }
+    .ctrl .row {
+      display: flex;
+      gap: 6px;
+    }
+    .ctrl .row button {
+      padding: 5px 8px;
+      font-size: 13px;
     }
     input[type="range"] {
       width: min(32vw, 230px);
@@ -98,22 +107,47 @@
   <main>
     <h1>Roof vent airflow</h1>
     <form onsubmit="return false;">
-      <label>Airflow case<select id="case"></select></label
-      ><label
-        >View<select id="view">
-          <option value="yz">Longitudinal section</option>
-          <option value="xz">Transverse section</option>
-          <option value="xy">Horizontal section</option>
-          <option value="3d">3D streamlines</option>
-        </select></label
-      ><label id="cut"
-        >Slice position <output id="position"></output
-        ><input type="range" id="slice" min="0" step="1" /></label
-      ><button type="button" id="motion">Pause trails</button>
+      <label>Airflow case<select id="case"></select></label>
+      <div class="ctrl">
+        <span>Cut plane</span>
+        <span class="row"
+          ><button type="button" data-az="0" data-el="0" data-d="0">
+            Longitudinal</button
+          ><button type="button" data-az="90" data-el="0" data-d="0">
+            Transverse</button
+          ><button type="button" data-az="0" data-el="90" data-d="12">
+            Horizontal</button></span
+        >
+      </div>
+      <label
+        >Plane angle <output id="azimuthOut"></output
+        ><input type="range" id="azimuth" min="0" max="360" step="1" value="0"
+      /></label>
+      <label
+        >Plane tilt <output id="elevationOut"></output
+        ><input
+          type="range"
+          id="elevation"
+          min="-90"
+          max="90"
+          step="1"
+          value="0"
+      /></label>
+      <label
+        >Plane offset <output id="offsetOut"></output
+        ><input
+          type="range"
+          id="offset"
+          min="-250"
+          max="250"
+          step="0.5"
+          value="0"
+      /></label>
+      <button type="button" id="motion">Pause trails</button>
     </form>
     <canvas
       id="plot"
-      aria-label="Vent pressure field and velocity streamlines"
+      aria-label="Vent pressure field on an adjustable cut plane, with velocity streamlines"
     ></canvas>
     <div class="legend">
       <b>Gauge pressure</b><span id="low"></span><span class="scale"></span
@@ -121,19 +155,23 @@
     </div>
     <small id="probe" role="status">Loading field…</small>
     <p>
-      The roof surface is at Z = 0 mm and the imposed wind follows +Y. Dark
-      cells are solid. Trails follow the averaged air velocity and are slowed
-      for inspection. The run directory contains the case settings and droplet results.
+      The roof surface is at Z = 0 mm and the imposed wind follows +Y. The cut
+      plane shows gauge pressure; transparent areas are solid or outside the
+      field. Trails follow the averaged air velocity and are slowed for
+      inspection. Drag to orbit, scroll to zoom, and move over the cut plane to
+      probe it. The run directory contains the case settings and droplet
+      results.
     </p>
   </main>
+  <script>/*THREE_BUNDLE*/ {}</script>
   <script>
     const fields = /*FIELD_DATA*/ {};
     const $ = (id) => document.getElementById(id),
       cv = $("plot"),
-      ctx = cv.getContext("2d"),
       cases = $("case"),
-      view = $("view"),
-      slider = $("slice");
+      azimuth = $("azimuth"),
+      elevation = $("elevation"),
+      offset = $("offset");
     for (const [key, f] of Object.entries(fields))
       cases.add(new Option(f.name, key));
     let f,
@@ -141,24 +179,17 @@
       token = 0,
       playing = true,
       tracks = [],
-      background,
-      box,
-      axes,
-      frame = 0,
+      clock = 0,
       last = 0,
-      spin = -0.65,
-      tilt = 0.46,
-      drag,
-      clock = 0;
+      planeDirty = false,
+      center = [0, 35, 28];
     const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
-    function dims() {
-      return [f.shape[2], f.shape[1], f.shape[0]];
-    }
-    function offset(x, y, z) {
+    const dims = () => [f.shape[2], f.shape[1], f.shape[0]];
+    function offsetIdx(x, y, z) {
       return 4 * ((z * f.shape[1] + y) * f.shape[2] + x);
     }
     function point(x, y, z) {
-      const i = offset(x, y, z);
+      const i = offsetIdx(x, y, z);
       if (buf[i] === -128) return null;
       return [0, 1, 2, 3].map((k) => {
         let a = buf[i + k] / 126;
@@ -193,92 +224,134 @@
         Math.round(v + Math.abs(t) * (a[k] - v)),
       );
     };
-    function build(reset = true) {
-      if (!buf) return;
-      cv.width = Math.max(1, Math.round(cv.clientWidth));
-      cv.height = Math.round(cv.clientHeight);
-      let d = dims(),
-        v = view.value;
-      axes = v === "yz" ? [1, 2, 0] : v === "xz" ? [0, 2, 1] : [0, 1, 2];
-      $("cut").hidden = v === "3d";
-      $("cut").style.display = v === "3d" ? "none" : "grid";
-      slider.max = d[axes[2]] - 1;
-      if (reset)
-        slider.value = clamp(
-          Math.round(
-            ((v === "xy" ? 12 : 16) - f.origin[axes[2]]) / f.spacing[axes[2]],
+
+    // --- three.js scene ------------------------------------------------------
+    const EXTENT = 270, // cut-plane half-size in mm; covers the domain diagonal
+      TEX = 320; // cut-plane texture resolution
+    let renderer, scene, camera, controls, planeMesh, planeTex, planeCanvas, heads;
+    const dyn = new THREE.Group();
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setClearColor(0xedf1ed);
+      scene = new THREE.Scene();
+      scene.add(dyn);
+      camera = new THREE.PerspectiveCamera(45, 1, 1, 6000);
+      controls = new OrbitControls(camera, cv);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 80;
+      controls.maxDistance = 3000;
+
+      // Fixed references: vent silhouette rings (SolidCraft model) + roof ridge.
+      const refs = new THREE.Group();
+      for (const [r, z] of [
+        [50, 0], // roof opening
+        [71, 13.5], // curb top
+        [86, 11.75], // lid widest rim
+        [70.7, 28.5], // lid top
+        [58.5, -38], // cabin fan guard
+      ])
+        refs.add(
+          new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(
+              Array.from({ length: 73 }, (_, i) =>
+                new THREE.Vector3(
+                  r * Math.cos((i * Math.PI) / 36),
+                  r * Math.sin((i * Math.PI) / 36),
+                  z,
+                ),
+              ),
+            ),
+            new THREE.LineBasicMaterial({ color: 0x657c80 }),
           ),
-          0,
-          +slider.max,
         );
-      $("position").value =
-        "XYZ"[axes[2]] +
-        " = " +
-        (f.origin[axes[2]] + slider.value * f.spacing[axes[2]]).toFixed(1) +
-        " mm";
-      $("low").textContent = "−" + f.limit.toFixed(1) + " Pa";
-      $("high").textContent = "+" + f.limit.toFixed(1) + " Pa";
-      $("hint").textContent =
-        v === "3d"
-          ? "Drag to orbit. Dots show direction."
-          : "Dots follow the velocity projected onto this slice.";
-      if (v !== "3d") makeSlice();
-      makePaths();
-      draw();
-    }
-    function makeSlice() {
-      let [a, b, c] = axes,
-        d = dims(),
-        w = d[a],
-        h = d[b];
-      background = document.createElement("canvas");
-      background.width = w;
-      background.height = h;
-      let g = background.getContext("2d"),
-        im = g.createImageData(w, h),
-        idx = [0, 0, 0];
-      idx[c] = +slider.value;
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          idx[a] = x;
-          idx[b] = h - 1 - y;
-          let q = point(...idx),
-            col = q ? rgb(q[3]) : [44, 58, 63];
-          im.data.set([...col, 255], 4 * (y * w + x));
-        }
-      g.putImageData(im, 0, 0);
-      let scale = Math.min(
-        (cv.width - 24) / (w * f.spacing[a]),
-        (cv.height - 24) / (h * f.spacing[b]),
+      for (const x of [-77.5, 77.5])
+        refs.add(
+          new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(x, -130, 7),
+              new THREE.Vector3(x, 160, 7),
+            ]),
+            new THREE.LineBasicMaterial({ color: 0x9aa9a6 }),
+          ),
+        );
+      scene.add(refs);
+
+      // Cut plane: texture is regenerated whenever its orientation moves.
+      planeCanvas = document.createElement("canvas");
+      planeCanvas.width = planeCanvas.height = TEX;
+      planeTex = new THREE.CanvasTexture(planeCanvas);
+      planeTex.colorSpace = THREE.SRGBColorSpace;
+      planeMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2 * EXTENT, 2 * EXTENT),
+        new THREE.MeshBasicMaterial({
+          map: planeTex,
+          alphaTest: 0.5,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        }),
       );
-      box = [
-        (cv.width - w * f.spacing[a] * scale) / 2,
-        (cv.height - h * f.spacing[b] * scale) / 2,
-        scale,
-      ];
+      scene.add(planeMesh);
+    } catch (e) {
+      $("probe").textContent = "WebGL is not available: " + e.message;
     }
-    function project(p) {
-      if (view.value !== "3d") {
-        let [a, b] = axes;
-        return [
-          box[0] +
-            ((p[a] - f.origin[a]) / f.spacing[a] + 0.5) * f.spacing[a] * box[2],
-          cv.height -
-            box[1] -
-            ((p[b] - f.origin[b]) / f.spacing[b] + 0.5) * f.spacing[b] * box[2],
-        ];
+
+    function planeNormal() {
+      const az = (azimuth.valueAsNumber * Math.PI) / 180,
+        el = (elevation.valueAsNumber * Math.PI) / 180;
+      return new THREE.Vector3(
+        Math.cos(el) * Math.cos(az),
+        Math.cos(el) * Math.sin(az),
+        Math.sin(el),
+      );
+    }
+    function updatePlane() {
+      if (!renderer) return;
+      const n = planeNormal(),
+        d = offset.valueAsNumber;
+      planeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      planeMesh.position
+        .set(...center)
+        .addScaledVector(n, d - new THREE.Vector3(...center).dot(n));
+      $("azimuthOut").value = azimuth.valueAsNumber + "°";
+      $("elevationOut").value = elevation.valueAsNumber + "°";
+      const ax = ["X", "Y", "Z"],
+        k = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)],
+        dom = k.indexOf(Math.max(...k));
+      $("offsetOut").value =
+        k[dom] > 0.999
+          ? ax[dom] + " = " + d.toFixed(1) + " mm"
+          : "d = " + d.toFixed(1) + " mm";
+      planeDirty = true;
+    }
+    function updatePlaneTexture() {
+      const g = planeCanvas.getContext("2d"),
+        im = g.createImageData(TEX, TEX),
+        p = new THREE.Vector3();
+      planeMesh.updateMatrixWorld();
+      for (let j = 0; j < TEX; j++) {
+        const ly = (0.5 - (j + 0.5) / TEX) * 2 * EXTENT;
+        for (let i = 0; i < TEX; i++) {
+          p.set(((i + 0.5) / TEX - 0.5) * 2 * EXTENT, ly, 0);
+          planeMesh.localToWorld(p);
+          const q = sample([p.x, p.y, p.z]);
+          if (!q) continue;
+          const c = rgb(q[3]),
+            o = 4 * (j * TEX + i);
+          im.data[o] = c[0];
+          im.data[o + 1] = c[1];
+          im.data[o + 2] = c[2];
+          im.data[o + 3] = 255;
+        }
       }
-      let [x, y, z] = p,
-        cs = Math.cos(spin),
-        ss = Math.sin(spin),
-        u = x * cs + y * ss,
-        v = y * cs - x * ss,
-        k = Math.min(cv.width / 330, cv.height / 245);
-      return [
-        cv.width / 2 + k * u,
-        cv.height / 2 - k * (z * Math.cos(tilt) + v * Math.sin(tilt)),
-      ];
+      g.putImageData(im, 0, 0);
+      planeTex.needsUpdate = true;
     }
+
+    // --- streamlines ----------------------------------------------------------
     let randSeed = 42;
     function rnd() {
       randSeed = (Math.imul(randSeed, 1664525) + 1013904223) >>> 0;
@@ -287,18 +360,15 @@
     function makePaths() {
       tracks = [];
       randSeed = 42;
-      let three = view.value === "3d",
-        [a, b, c] = axes;
-      for (let it = 0; it < (three ? 480 : 380); it++) {
+      for (let it = 0; it < 480; it++) {
         let seed = f.origin.map(
           (o, k) => o + rnd() * (dims()[k] - 1) * f.spacing[k],
         );
-        if (three && it % 3 === 0) {
+        if (it % 3 === 0) {
           let t = rnd() * Math.PI * 2,
             r = 25 + rnd() * 27;
           seed = [Math.cos(t) * r, Math.sin(t) * r, -20 + rnd() * 20];
         }
-        if (!three) seed[c] = f.origin[c] + slider.value * f.spacing[c];
         let halves = [];
         for (let sign of [-1, 1]) {
           let path = [],
@@ -306,7 +376,6 @@
           for (let s = 0; s < 100; s++) {
             let q = sample(p);
             if (!q) break;
-            if (!three) q[c] = 0;
             let speed = Math.hypot(...q.slice(0, 3));
             if (speed < 0.035) break;
             path.push([...p, q[3], speed]);
@@ -323,78 +392,116 @@
           });
       }
     }
-    function line(points, color, width = 1) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      points.forEach((p, i) =>
-        i ? ctx.lineTo(...project(p)) : ctx.moveTo(...project(p)),
-      );
-      ctx.stroke();
-    }
-    function draw() {
-      if (!buf) return;
-      ctx.fillStyle = "#edf1ed";
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      if (view.value !== "3d") {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(
-          background,
-          box[0],
-          box[1],
-          cv.width - 2 * box[0],
-          cv.height - 2 * box[1],
-        );
-      } else {
-        for (const [r, z] of [
-          [50, 0],
-          [72, 15.87],
-          [84, 11.5],
-          [76, 30],
-          [56, -38],
-        ]) {
-          line(
-            Array.from({ length: 73 }, (_, i) => [
-              r * Math.cos((i * Math.PI) / 36),
-              r * Math.sin((i * Math.PI) / 36),
-              z,
-            ]),
-            "#657c80",
-            1,
-          );
-        }
-        for (let x of [-77.5, 77.5])
-          line(
-            [
-              [x, -130, 7],
-              [x, 160, 7],
-            ],
-            "#9aa9a6",
-          );
-      }
-      for (let { path, phase, speed } of tracks) {
-        let ord = Math.floor(
-            ((phase +
-              clock * Math.min(2.5, speed / Math.sqrt(f.limit)) * 0.37) %
-              1) *
-              path.length,
+    function buildTrails() {
+      // Faint full paths coloured by mid-path pressure, plus moving head dots.
+      const pos = [],
+        col = [],
+        headPos = new Float32Array(tracks.length * 3),
+        headCol = new Float32Array(tracks.length * 3);
+      for (const { path } of tracks) {
+        const c = rgb(path[Math.floor(path.length / 2)][3]).map(
+            (v) => (v * 0.78) / 255,
           ),
-          loc = path[ord];
-        if (view.value === "3d") {
-          let color = rgb(loc[3]).map((v) => Math.round(v * 0.78));
-          line(
-            path.filter((_, i) => i % 4 === 0),
-            "rgba(" + color.join(",") + ",.30)",
-          );
-        }
-        let pts = path.slice(Math.max(0, ord - 6), ord + 1);
-        if (pts.length > 1) line(pts, "rgba(23,47,58,.54)", 1.1);
-        let xy = project(loc);
-        ctx.fillStyle = "#183941";
-        ctx.beginPath();
-        ctx.arc(...xy, 1.5, 0, 7);
-        ctx.fill();
+          n = Math.ceil((path.length - 1) / 4);
+        for (let i = 0; i < n; i++)
+          for (const p of [path[4 * i], path[Math.min(path.length - 1, 4 * i + 4)]]) {
+            pos.push(...p.slice(0, 3));
+            col.push(...c);
+          }
       }
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      lg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      dyn.add(
+        new THREE.LineSegments(
+          lg,
+          new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.3,
+            depthWrite: false,
+          }),
+        ),
+      );
+      for (let i = 0; i < headCol.length; i += 3)
+        headCol.set([24 / 255, 57 / 255, 65 / 255], i);
+      const hg = new THREE.BufferGeometry();
+      hg.setAttribute(
+        "position",
+        new THREE.BufferAttribute(headPos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      heads = new THREE.Points(
+        hg,
+        new THREE.PointsMaterial({
+          size: 3,
+          sizeAttenuation: false,
+          vertexColors: false,
+          color: 0x183941,
+        }),
+      );
+      dyn.add(heads);
+      updateHeads();
+    }
+    function updateHeads() {
+      if (!heads) return;
+      const pos = heads.geometry.attributes.position;
+      tracks.forEach(({ path, phase, speed }, i) => {
+        const ord = Math.floor(
+          ((phase + clock * Math.min(2.5, speed / Math.sqrt(f.limit)) * 0.37) %
+            1) *
+            path.length,
+        );
+        pos.setXYZ(i, ...path[ord].slice(0, 3));
+      });
+      pos.needsUpdate = true;
+    }
+
+    // --- domain box + ground grid ---------------------------------------------
+    function buildDomain() {
+      const d = dims(),
+        s = f.spacing,
+        o = f.origin,
+        min = o.map((v, k) => v - s[k] / 2),
+        max = o.map((v, k) => v + (d[k] - 0.5) * s[k]);
+      center = min.map((v, k) => (v + max[k]) / 2);
+      dyn.add(
+        new THREE.Box3Helper(
+          new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)),
+          0x9aa9a6,
+        ),
+      );
+      const grid = new THREE.GridHelper(460, 12, 0xb9c4bf, 0xd7ded9);
+      grid.rotation.x = Math.PI / 2;
+      grid.position.set(center[0], center[1], min[2] - 0.5);
+      dyn.add(grid);
+      camera.position
+        .set(...center)
+        .add(new THREE.Vector3(0.55, -0.78, 0.42).normalize().multiplyScalar(760));
+      controls.target.set(...center);
+      controls.update();
+    }
+
+    // --- wiring ------------------------------------------------------------------
+    function clearDyn() {
+      dyn.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.dispose();
+      });
+      dyn.clear();
+    }
+    function build() {
+      if (!buf || !renderer) return;
+      renderer.setSize(cv.clientWidth, cv.clientHeight, false);
+      camera.aspect = cv.clientWidth / Math.max(1, cv.clientHeight);
+      camera.updateProjectionMatrix();
+      clearDyn();
+      buildDomain();
+      makePaths();
+      buildTrails();
+      updatePlane();
+      $("low").textContent = "−" + f.limit.toFixed(1) + " Pa";
+      $("high").textContent = "+" + f.limit.toFixed(1) + " Pa";
+      $("hint").textContent = "Drag to orbit · scroll to zoom.";
     }
     async function load() {
       let t = ++token;
@@ -409,41 +516,40 @@
       buf = new Int8Array(data);
       build();
       $("probe").textContent =
-        "Move over a section to read velocity and pressure.";
+        "Move over the cut plane to read velocity and pressure.";
     }
     cases.onchange = load;
-    view.onchange = () => build();
-    slider.oninput = () => build(false);
+    for (const b of document.querySelectorAll("[data-az]"))
+      b.onclick = () => {
+        azimuth.value = b.dataset.az;
+        elevation.value = b.dataset.el;
+        offset.value = b.dataset.d;
+        updatePlane();
+      };
+    for (const s of [azimuth, elevation, offset]) s.oninput = updatePlane;
     $("motion").onclick = () => {
       playing = !playing;
       $("motion").textContent = playing ? "Pause trails" : "Resume trails";
     };
-    cv.onpointerdown = (e) => {
-      if (view.value === "3d") {
-        drag = [e.clientX, e.clientY];
-        cv.setPointerCapture(e.pointerId);
-      }
-    };
-    cv.onpointerup = () => (drag = null);
-    cv.onpointercancel = cv.onpointerup;
+    const ray = new THREE.Raycaster();
     cv.onpointermove = (e) => {
-      if (!buf) return;
-      if (drag) {
-        spin += (e.clientX - drag[0]) * 0.01;
-        tilt = clamp(tilt + (e.clientY - drag[1]) * 0.009, -1.4, 1.4);
-        drag = [e.clientX, e.clientY];
-        draw();
+      if (!buf || !renderer) return;
+      const r = cv.getBoundingClientRect();
+      ray.setFromCamera(
+        new THREE.Vector2(
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+          -(((e.clientY - r.top) / r.height) * 2 - 1),
+        ),
+        camera,
+      );
+      const hit = ray.intersectObject(planeMesh, false)[0];
+      if (!hit) {
+        $("probe").textContent =
+          "Move over the cut plane to read velocity and pressure.";
         return;
       }
-      if (view.value === "3d") return;
-      let r = cv.getBoundingClientRect(),
-        [a, b, c] = axes,
-        p = f.origin.slice();
-      p[a] += (e.clientX - r.left - box[0]) / box[2] - 0.5 * f.spacing[a];
-      p[b] +=
-        (cv.height - e.clientY + r.top - box[1]) / box[2] - 0.5 * f.spacing[b];
-      p[c] += slider.value * f.spacing[c];
-      let q = sample(p);
+      const p = [hit.point.x, hit.point.y, hit.point.z],
+        q = sample(p);
       $("probe").textContent = q
         ? "XYZ " +
           p.map((v) => v.toFixed(0)).join(", ") +
@@ -455,15 +561,23 @@
         : "Solid or outside field";
     };
     function animate(t) {
+      requestAnimationFrame(animate);
+      if (planeDirty && buf) {
+        planeDirty = false;
+        updatePlaneTexture();
+      }
       if (playing && buf && t - last > 45) {
         clock += Math.min(0.1, (t - last) / 1000);
         last = t;
-        draw();
+        updateHeads();
       }
-      requestAnimationFrame(animate);
+      if (renderer) {
+        controls.update();
+        renderer.render(scene, camera);
+      }
     }
     new ResizeObserver(() => {
-      if (buf) build(false);
+      if (buf) build();
     }).observe(cv);
     load().catch((e) => ($("probe").textContent = e.message));
     requestAnimationFrame(animate);
