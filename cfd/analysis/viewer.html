@@ -400,7 +400,7 @@
         headCol = new Float32Array(tracks.length * 3);
       for (const { path } of tracks) {
         const c = rgb(path[Math.floor(path.length / 2)][3]).map(
-            (v) => (v * 0.78) / 255,
+            (v) => (v * 0.55) / 255,
           ),
           n = Math.ceil((path.length - 1) / 4);
         for (let i = 0; i < n; i++)
