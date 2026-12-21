@@ -83,3 +83,9 @@ The SolidCraft rain channel and fairing are revised profiles, and the export
 places the curb underside at z=0 rather than the legacy model's z=1.5, so
 simulation results produced before this migration describe a different
 geometry.
+
+On the annular-baffles experiment branch, the lid skirt carries a continuous
+2 mm inward fin. Its bottom is level with the skirt edge. The curb's exterior
+shoulder drops from 7 to 5 mm to maintain the inlet clearance. The assembly
+remains 35 mm high. The fin is intended to intercept roof splash before it
+reaches the mesh. Captured water still needs to drain back to the roof.
