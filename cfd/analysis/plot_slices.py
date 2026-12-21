@@ -70,7 +70,7 @@ def draw_flow_arrows(ax, axes, field, solid, links, horizontal, vertical, seeds,
                   scale_units='xy', scale=1, width=.0035, minlength=0, color='#252b32')
 
 
-def plot_section(ax, run, normal, requested, bounds, stride, limit):
+def plot_section(ax, run, normal, requested, bounds, stride, limit, duration):
     grid = json.loads((run / "grid.json").read_text())
     dx = grid["dx"]
     shape = (grid["nz"], grid["ny"], grid["nx"])
@@ -99,7 +99,7 @@ def plot_section(ax, run, normal, requested, bounds, stride, limit):
     arrows = fluid & (ix % stride == 0) & (iy % stride == 0)
     seeds = np.column_stack([x[arrows], y[arrows]])
     draw_flow_arrows(ax, axes, field, solid, links, horizontal, vertical,
-                     seeds, dx, .30)
+                     seeds, dx, duration)
     for pair, direction in enumerate(PAIRS):
         if direction[normal]:
             continue
@@ -127,21 +127,24 @@ def main():
     cli.add_argument("--run", nargs=2, metavar=("LABEL", "DIRECTORY"), action="append", required=True)
     cli.add_argument("--x", type=float, default=34.6)
     cli.add_argument("--z", type=float, default=12)
+    cli.add_argument("--trace-ms", type=float, default=.30, help="Mean-flow time per arrow in milliseconds")
     cli.add_argument("--pressure-limit", type=float, default=500)
     cli.add_argument("--vertical-bounds", nargs=4, type=float, default=(-92, -40, 0, 35))
     cli.add_argument("--horizontal-bounds", nargs=4, type=float, default=(-100, 100, -100, 100))
     args = cli.parse_args()
+    if not np.isfinite(args.trace_ms) or args.trace_ms <= 0:
+        cli.error("--trace-ms must be positive and finite")
     fig, panels = plt.subplots(2, len(args.run), squeeze=False, figsize=(4*len(args.run)+1, 8),
                                layout="constrained")
     for col, (name, folder) in enumerate(args.run):
         for row, (normal, coord, bounds, stride) in enumerate([
                 (0, args.x, args.vertical_bounds, 3), (2, args.z, args.horizontal_bounds, 7)]):
             ax = panels[row, col]
-            im, actual = plot_section(ax, Path(folder), normal, coord, bounds, stride, args.pressure_limit)
+            im, actual = plot_section(ax, Path(folder), normal, coord, bounds, stride, args.pressure_limit, args.trace_ms)
             ax.set_title(f"{name}\n{'x' if row == 0 else 'z'} = {actual:g} mm")
             if col == 0:
                 ax.set_ylabel(('Height' if row == 0 else 'Downwind') + ' (mm)')
-    fig.suptitle("Mean pressure and curved flow arrows · 0.30 ms per trace (30 m/s → 9 mm)\n"
+    fig.suptitle(f"Mean pressure and curved flow arrows · {args.trace_ms:g} ms per trace (1 m/s → {args.trace_ms:g} mm)\n"
                  "Black dots show the wall positions used on in-plane lattice links.")
     fig.colorbar(im, ax=panels.ravel().tolist(), label="Mean gauge pressure (Pa)", shrink=.7)
     fig.savefig(args.output, dpi=180)

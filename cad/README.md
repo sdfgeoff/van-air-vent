@@ -84,8 +84,12 @@ places the curb underside at z=0 rather than the legacy model's z=1.5, so
 simulation results produced before this migration describe a different
 geometry.
 
-On the annular-baffles experiment branch, the lid skirt carries a continuous
-2 mm inward fin. Its bottom is level with the skirt edge. The curb's exterior
-shoulder drops from 7 to 5 mm to maintain the inlet clearance. The assembly
-remains 35 mm high. The fin is intended to intercept roof splash before it
-reaches the mesh. Captured water still needs to drain back to the roof.
+This experiment shifts the curb groove below an inclined annular crest and
+extends the lid return toward that crest. The minimum nominal annular area
+between the exported profiles is 40.3 cm². All other parts, the roof opening,
+and the installed height match the 51.8 cm² reference at b2c5d9c.
+The screen fabric is omitted from both CFD models.
+
+Use `cases/still-intake.json` and `cases/still-outlet.json` for the matched
+fan-only comparison. Both use zero ambient wind, a 1.6 mm lattice, and the
+same actuator loss model with opposite 15 Pa drive settings.
