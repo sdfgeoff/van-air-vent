@@ -6,3 +6,13 @@
 The viewer template lives in `viewer.html`; three.js r184 is vendored in `vendor/` and `vendor/make-bundle.mjs` regenerates the inlined `vendor/three-bundle.js`.
 
 Both commands use the saved mask, grid and mean field and run on the CPU alone. Droplet simulations run through `vent-flow droplets`.
+
+Generate paired vertical and horizontal sections from wall-link-enabled runs
+with Python, NumPy and Matplotlib. Repeat `--run` to compare designs.
+
+    python3 cfd/analysis/plot_slices.py comparison.png --run Reference build/reference --run Baffled build/baffled
+
+The pressure squares and velocity arrows are samples at fluid nodes. Black
+points are in-plane wall-link intersections decoded from the saved run, including
+halfway boundaries for solid neighbours without a stored CAD intersection.
+Use `--x`, `--z` and the two bounds options to select the section and framing.
