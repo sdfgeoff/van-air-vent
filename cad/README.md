@@ -30,11 +30,17 @@ own sketches. Export the assembly as described in the [project README](../README
 | PETG curb, lid, retaining ring, fairing tip, internal mount and screen guard | 1 each |
 | 120 mm Noctua NF-A12x25 G2 PWM with fan pads | 1 |
 | 30-mesh 304 stainless disc, Ø140.9 mm, 0.15 mm wire | 1 |
-| M4 × 16 countersunk screws (eight roof, four lid, one tip) | 13 |
+| M4 × 16 countersunk screws (eight roof, one tip) | 9 |
+| M4 countersunk lid screws (see fit below) | 4 |
 | M4 × 35 countersunk fan screws | 4 |
 | Short M4 × 4 mm heat-set inserts for Ø5.7 mm pilots | 17 |
 
 The assembly also uses adhesive for the mesh ring, roof bedding, cut-edge protection and a regulated 12 V fan supply/control. The screw lengths assume the nominal roof and bedding thickness.
+
+For the four lid screws, M4 × 20 is a trial length. With the screw head flush
+at the 0.75 mm recess and the insert flush at the 17.5 mm ear seat, it gives
+3.25 mm nominal thread engagement. Verify engagement and bottom clearance
+against the actual inserts and printed seats before roof installation.
 
 Install the inserts. Fit the mesh on the curb and bond the retaining ring, leaving the screw passages clear. Install the lid with four screws from below, then the fairing tip with its centre screw. Bed the completed outside assembly on the roof. Clamp it through the internal mount, then install the fan and cabin guard. The six print meshes are exported in bed orientation. Check physical fit, water ingress and rotor clearance on the prototype.
 
@@ -42,24 +48,21 @@ The [120 mm fan STEP](reference/NF-A12x25_G2_Public-CAD.stp) is the mounting ref
 
 ## SolidCraft
 
-Open **Vent.sc** for all six printable parts. Each body is built at its own
-mounting or seating face. The named Move feature following its last modeling
-operation places the finished body in the assembly. For example, **Bed curb on
-roof** places the underside of the curb at the installed bedding height.
+Open **Vent.sc** to inspect the assembly and its rigid joints. Its six printed
+parts have separate linked `.scprt` files beside it. The 120 mm reference fan
+is a seventh linked component. Edit and save a part, then use **Update Links**
+in the assembly and save it. The mesh retaining ring seats on the curb with a
+0.25 mm joint offset. The lid seats on the mounting ears and carries the
+fairing. Assembly parameters inherited from the earlier single-file design
+do not drive the dimensions in those external files.
 
-**SeatHeight** is the height from the underside of the curb to the mesh bed
-(12.75 mm). It sets the curb seat and ear support height. The ring and lid sit
-one compressed mesh thickness (**MeshAllowance**) above that bed. The fairing
-tip seats underneath it. Changing the seat height moves these three finished
-bodies together. Changing **BeddingHeight** moves all four exterior bodies.
-The nominal lid top is 30 mm above the roof (the curb underside sits at
-z=0, one **BeddingHeight** above the roof sheet); check that envelope after a
-stack height change.
-
-Use the shared parameters for the roof opening, screw patterns, insert fit,
-mesh seat, ring clearance, hub and lid-to-crest fit. **RainOverlap** is the
-nominal vertical overlap at 0.30 mm compressed mesh thickness. **DripSetback**
-locates the drip edge radially relative to **CrestDiameter**.
+On the raised-crest branch, the curb mesh seat and ear tops are at 17.5 mm
+from the curb underside. The lid crown is at 33.5 mm and the drip edge is at
+10.5 mm. Add the actual compressed bedding thickness to these heights for the
+installed roof clearance. The nominal 1.5 mm bed gives a 35 mm crown.
+The mounting hole pattern and lid diameter are the same as the printed
+baseline. The four ear screws pass through 5 mm more material. The roof,
+fan and centre screws have the original stack lengths.
 
 Edit part-specific dimensions on the sketch itself. For the channel and crest
 radii, open **Continuous curb and rain channel**. For crown thickness, skirt

@@ -78,7 +78,18 @@ fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     match &args[..]{
         [cmd,meshes,case,dir] if cmd=="flow"=>simulate(Path::new(meshes),Path::new(case),Path::new(dir)),
-        [cmd,dir,mode] if cmd=="droplets" && (mode=="spray"||mode=="rain")=>droplets::run(Path::new(dir),mode),
-        _=>bail!("usage: vent-flow flow INSTALLED_MESHES CASE_JSON NEW_RUN_DIR | vent-flow droplets RUN_DIR rain|spray")
+        [cmd, dir, mode, options @ ..] if cmd == "droplets" => {
+            ensure!((mode == "rain" && options.is_empty()) || (mode == "spray" && options.len() <= 2),
+                    "expected rain or spray [Y_MM [MAX_UPWARD_M_S]]");
+            let value = |i: usize| -> Result<Option<f64>> {
+                let n = options.get(i).map(|s| s.parse::<f64>()).transpose()?;
+                ensure!(n.is_none_or(f64::is_finite), "expected a finite launch setting");
+                Ok(n)
+            };
+            let speed = value(1)?;
+            ensure!(speed.is_none_or(|v| v >= 0.5), "maximum launch speed must be at least 0.5 m/s");
+            droplets::run(Path::new(dir), mode, value(0)?, speed)
+        }
+        _ => bail!("usage: vent-flow flow INSTALLED_MESHES CASE_JSON NEW_RUN_DIR | vent-flow droplets RUN_DIR rain|spray [Y_MM [MAX_UPWARD_M_S]]")
     }
 }

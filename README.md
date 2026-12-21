@@ -1,6 +1,6 @@
 # Campervan roof vent
 
-The editable assembly is [cad/Vent.sc](cad/Vent.sc), a SolidCraft model. The roof opening is **Ø100 mm** with **eight M4 fasteners on a Ø125 mm pitch circle**. The rounded lid is Ø172.0 mm and the assembly rises 30 mm above the nominal roof. The prototype uses a 120 mm fan. Dimensions assume 1 mm roof sheet and 1.5 mm compressed bedding.
+The editable assembly is [cad/Vent.sc](cad/Vent.sc), a SolidCraft model. The roof opening is **Ø100 mm** with **eight M4 fasteners on a Ø125 mm pitch circle**. This experimental branch raises the curb crest and lid crown by 5 mm. The Ø172 mm lid rises 35 mm above the nominal roof with its drip edge at the original height. The prototype uses a 120 mm fan. Dimensions assume 1 mm roof sheet and 1.5 mm compressed bedding.
 
 | Directory | Owns |
 | --- | --- |

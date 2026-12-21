@@ -50,9 +50,9 @@ PRINT_PARTS = {
 # mark the face in the app instead.
 PRINT_FACES = {
     "Roof curb": [-0.9606, -50.5507, 0.0],
-    "Mesh retaining ring": [-22.5156, -64.9815, 12.75],
-    "Lid": [-0.012, 0.0002, 28.5],  # flat top; prints top-down
-    "Central fairing tip": [-8.9435, -8.3596, 12.5],  # flat top, top-down
+    "Mesh retaining ring": [-22.5156, -64.9815, 17.75],
+    "Lid": [-0.012, 0.0002, 33.5],  # flat top; prints top-down
+    "Central fairing tip": [-8.9435, -8.3596, 17.5],  # flat top, top-down
     "Interior clamping plate": [-61.8444, -20.7820, -11.0],
     "Cabin fan guard": [-51.6688, 39.3831, -42.0],
 }

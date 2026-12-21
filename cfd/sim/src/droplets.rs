@@ -30,6 +30,7 @@ fn fall_speed(d: f64) -> f64 {
 }
 #[derive(Default)]
 struct Track {
+    hit: Option<P>,
     seam: bool,
     crest: bool,
     entered: bool,
@@ -54,6 +55,7 @@ fn trace(field: &Field, parts: &[Mesh], mut p: P, mut v: V, d: f64) -> Track {
         }
         if let Some(t) = geometry::first_hit(parts, p, delta) {
             let hit = p + delta * t;
+            result.hit = Some(hit);
             result.crest =
                 (65.0..=75.).contains(&hit.x.hypot(hit.y)) && (12.0..=15.88).contains(&hit.z);
             return result;
@@ -73,22 +75,33 @@ fn trace(field: &Field, parts: &[Mesh], mut p: P, mut v: V, d: f64) -> Track {
     result.unsettled = true;
     result
 }
-pub fn run(dir: &Path, mode: &str) -> Result<()> {
+pub fn run(
+    dir: &Path,
+    mode: &str,
+    spray_origin_y: Option<f64>,
+    spray_max_vz: Option<f64>,
+) -> Result<()> {
+    let prefix = spray_origin_y.map_or_else(|| mode.to_string(), |y| format!("spray-y{y}"));
+    let prefix = match spray_max_vz {
+        Some(speed) => format!("{prefix}-vz{speed}"),
+        None => prefix,
+    };
+    let mut impacts = String::from("diameter_mm,launch_index,x_mm,y_mm,z_mm\n");
     let field = Field::open(dir, "field.bin")?;
     let case: Case = serde_json::from_slice(&fs::read(dir.join("case.json"))?)?;
     let parts = geometry::load_parts(&dir.join("meshes"), field.grid.heading_deg)?;
     let mut out=String::from("diameter_mm,launched,near_seam,upper_crest,through_roof,unsettled,near_gallery,over_inner_crest\n");
     for d in [0.00005, 0.0001, 0.0005, 0.0015] {
         let fall = fall_speed(d);
-        let counts = (0..53 * 31)
+        let tracks: Vec<_> = (0..53 * 31)
             .into_par_iter()
             .map(|i| {
                 let x = (i % 53) as f64 / 52.;
                 let z = (i / 53) as f64 / 30.;
                 let (p, v) = if mode == "spray" {
                     (
-                        P::new(-100. + 200. * x, -125., 2.),
-                        V::new(0., 15., 0.5 + 6.5 * z),
+                        P::new(-100. + 200. * x, spray_origin_y.unwrap_or(-125.), 2.),
+                        V::new(0., 15., 0.5 + (spray_max_vz.unwrap_or(7.) - 0.5) * z),
                     )
                 } else {
                     (
@@ -96,10 +109,29 @@ pub fn run(dir: &Path, mode: &str) -> Result<()> {
                         V::new(0., f64::from(case.wind_m_s), -fall),
                     )
                 };
-                let t = trace(&field, &parts, p, v, d);
-                [t.seam, t.crest, t.entered, t.unsettled, t.gallery, t.over].map(u32::from)
+                trace(&field, &parts, p, v, d)
             })
-            .reduce(|| [0; 6], |a, b| std::array::from_fn(|i| a[i] + b[i]));
+            .collect();
+        let mut counts = [0; 6];
+        for (index, t) in tracks.iter().enumerate() {
+            if let Some(p) = t.hit {
+                writeln!(
+                    impacts,
+                    "{},{index},{:.4},{:.4},{:.4}",
+                    d * 1000.,
+                    p.x,
+                    p.y,
+                    p.z
+                )?;
+            }
+            for (sum, value) in
+                counts
+                    .iter_mut()
+                    .zip([t.seam, t.crest, t.entered, t.unsettled, t.gallery, t.over])
+            {
+                *sum += u32::from(value);
+            }
+        }
         use std::fmt::Write;
         writeln!(
             out,
@@ -108,7 +140,8 @@ pub fn run(dir: &Path, mode: &str) -> Result<()> {
             counts.map(|v| v.to_string()).join(",")
         )?;
     }
-    fs::write(dir.join(format!("{mode}.csv")), &out)?;
+    fs::write(dir.join(format!("{prefix}-impacts.csv")), impacts)?;
+    fs::write(dir.join(format!("{prefix}.csv")), &out)?;
     print!("{out}");
     Ok(())
 }
