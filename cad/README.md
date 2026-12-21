@@ -83,3 +83,9 @@ The SolidCraft rain channel and fairing are revised profiles, and the export
 places the curb underside at z=0 rather than the legacy model's z=1.5, so
 simulation results produced before this migration describe a different
 geometry.
+
+The curb-profile experiment uses the raised assembly and changes two driving
+dimensions in **Continuous curb and rain channel**. The outer base shoulder
+height (d192) is 4 mm and the horizontal recess dimension (d193) is 9 mm.
+Both were 7 mm on the raised reference. The lid and upper seat use the same
+dimensions as that reference.
