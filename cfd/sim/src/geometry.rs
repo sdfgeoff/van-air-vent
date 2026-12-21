@@ -49,32 +49,31 @@ impl Mesh {
     fn ray(&self, p: P, v: V, max: f64) -> Option<f64> {
         self.solid.cast_local_ray(&Ray::new(p, v), max, false)
     }
-    // Intersections of a scanline with one closed component. The tiny
-    // transverse offset avoids rays lying on a triangle edge or planar face.
-    fn fill_row(&self, row: &mut [u8], g: &Grid, y: f64, z: f64) {
-        if y < self.bounds.mins.y
-            || y > self.bounds.maxs.y
-            || z < self.bounds.mins.z
-            || z > self.bounds.maxs.z
-        {
+    // Mark the intervals inside closed surfaces along one coordinate direction.
+    fn fill_row(&self, row: &mut [u8], g: &Grid, axis: usize, mut p: P) {
+        let mut direction = V::zeros();
+        direction[axis] = 1.;
+        p[(axis + 1) % 3] += 1.7e-7;
+        p[(axis + 2) % 3] += 2.3e-7;
+        if (0..3).any(|k| k != axis && (p[k] < self.bounds.mins[k] || p[k] > self.bounds.maxs[k])) {
             return;
         }
-        let mut start = self.bounds.mins.x - 1.;
+        p[axis] = self.bounds.mins[axis] - 1.;
         let mut enter = None;
-        while let Some(t) = self.ray(
-            P::new(start, y + 1.7e-7, z + 2.3e-7),
-            V::x(),
-            self.bounds.maxs.x + 1. - start,
-        ) {
-            let hit = start + t;
+        while let Some(t) = self.ray(p, direction, self.bounds.maxs[axis] + 1. - p[axis]) {
+            let hit = p[axis] + t;
             if let Some(left) = enter.take() {
-                let idx =
-                    |mm: f64| ((mm - g.origin[0]) / g.dx).ceil().clamp(0., g.nx as f64) as usize;
-                row[idx(left)..idx(hit)].fill(1);
+                let idx = |mm: f64| {
+                    ((mm - g.origin[axis]) / g.dx)
+                        .ceil()
+                        .clamp(0., row.len() as f64) as usize
+                };
+                let interval = idx(left)..idx(hit);
+                row[interval].fill(1);
             } else {
                 enter = Some(hit);
             }
-            start = hit + 1e-6;
+            p[axis] = hit + 1e-6;
         }
     }
 }
@@ -108,17 +107,38 @@ const DIR: [[f64; 3]; 9] = [
     [0., 1., 1.],
     [0., 1., -1.],
 ];
-pub fn prepare(dir: &Path, g: &Grid, parts: &[Mesh]) -> Result<()> {
-    let mut printed = vec![0u8; g.len()];
-    printed
-        .par_chunks_mut(g.nx)
-        .enumerate()
-        .for_each(|(row, cells)| {
-            let [_, y, z] = g.point(row * g.nx);
-            for part in parts {
-                part.fill_row(cells, g, y, z);
-            }
+fn classify_printed(g: &Grid, parts: &[Mesh]) -> Vec<u8> {
+    // A grazing hit can flip parity for the remainder of a scanline. Classify
+    // from three independent directions before using any node as a solid.
+    let dims = [g.nx, g.ny, g.nz];
+    let mut votes = vec![0u8; g.len()];
+    for axis in 0..3 {
+        let along = dims[axis];
+        let across = (axis + 1) % 3;
+        let up = (axis + 2) % 3;
+        let mut rows = vec![0u8; g.len()];
+        rows.par_chunks_mut(along)
+            .enumerate()
+            .for_each(|(line, cells)| {
+                let mut coord = [0; 3];
+                coord[across] = line % dims[across];
+                coord[up] = line / dims[across];
+                let p = P::from(g.point(g.index(coord[0], coord[1], coord[2])));
+                for part in parts {
+                    part.fill_row(cells, g, axis, p);
+                }
+            });
+        votes.par_iter_mut().enumerate().for_each(|(i, vote)| {
+            let coord = [i % g.nx, i / g.nx % g.ny, i / (g.nx * g.ny)];
+            let line = coord[across] + dims[across] * coord[up];
+            *vote += rows[line * along + coord[axis]];
         });
+    }
+    votes.into_iter().map(|v| u8::from(v >= 2)).collect()
+}
+
+pub fn prepare(dir: &Path, g: &Grid, parts: &[Mesh]) -> Result<()> {
+    let printed = classify_printed(g, parts);
     let (s, c) = g.heading_deg.to_radians().sin_cos();
     let mut bolts = Vec::new();
     for (radius, count, z0, z1) in [
@@ -198,4 +218,47 @@ pub fn prepare(dir: &Path, g: &Grid, parts: &[Mesh]) -> Result<()> {
     fs::write(dir.join("wall-links.bin"), links)?;
     fs::write(dir.join("mask.bin"), mask)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use parry3d_f64::shape::Cuboid;
+
+    #[test]
+    fn nearly_touching_faces_do_not_fill_the_open_passage() {
+        let spans = [(-2., -1.), (-0.9999999, 0.), (2., 3.)];
+        let mut vertices = Vec::new();
+        let mut triangles = Vec::new();
+        for (left, right) in spans {
+            let (points, faces) = Cuboid::new(V::new((right - left) / 2., 1., 1.)).to_trimesh();
+            let base = vertices.len() as u32;
+            vertices.extend(
+                points
+                    .into_iter()
+                    .map(|p| p + V::new((left + right) / 2., 0., 0.)),
+            );
+            triangles.extend(faces.into_iter().map(|f| f.map(|v| v + base)));
+        }
+        let solid = TriMesh::new(vertices, triangles);
+        let mesh = Mesh {
+            bounds: *solid.local_aabb(),
+            solid,
+        };
+        let grid = Grid {
+            nx: 16,
+            ny: 8,
+            nz: 6,
+            dx: 0.5,
+            origin: [-3.25, -1.75, -1.25],
+            heading_deg: 0.,
+        };
+        let mask = classify_printed(&grid, &[mesh]);
+        for (i, value) in mask.into_iter().enumerate() {
+            let [x, y, z] = grid.point(i);
+            let expected =
+                y.abs() < 1. && z.abs() < 1. && spans.iter().any(|&(lo, hi)| x > lo && x < hi);
+            assert_eq!(value != 0, expected, "point {:?}", grid.point(i));
+        }
+    }
 }

@@ -86,7 +86,7 @@ geometry.
 
 This experiment shifts the curb groove below an inclined annular crest and
 extends the lid return toward that crest. The minimum nominal annular area
-between the exported profiles is 40.3 cm². All other parts, the roof opening,
+between the exported profiles is 40.2 cm². All other parts, the roof opening,
 and the installed height match the 51.8 cm² reference at b2c5d9c.
 The screen fabric is omitted from both CFD models.
 
