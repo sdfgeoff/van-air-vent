@@ -16,3 +16,8 @@ The pressure squares and velocity arrows are samples at fluid nodes. Black
 points are in-plane wall-link intersections decoded from the saved run, including
 halfway boundaries for solid neighbours without a stored CAD intersection.
 Use `--x`, `--z` and the two bounds options to select the section and framing.
+
+Curved arrows follow the interpolated mean in-plane velocity for 0.30 ms, so
+a uniform 30 m/s flow produces a 9 mm trace. Traces stop at the edge of
+interpolation squares with solid nodes or wall crossings. The blank space near
+a wall therefore does not establish that the air there is still.

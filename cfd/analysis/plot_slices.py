@@ -5,10 +5,69 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.collections import LineCollection
 
 # Positive members of the nine opposite-direction pairs in geometry.rs.
 PAIRS = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0),
                   (1, -1, 0), (1, 0, 1), (1, 0, -1), (0, 1, 1), (0, 1, -1)])
+
+
+def draw_flow_arrows(ax, axes, field, solid, links, horizontal, vertical, seeds, dx, duration):
+    """Trace the mean in-plane velocity for a fixed time, in clear lattice cells."""
+    ny, nx = solid.shape
+    clear = ~(solid[:-1, :-1] | solid[1:, :-1] | solid[:-1, 1:] | solid[1:, 1:])
+    # Reject interpolation squares crossed by an encoded axial or diagonal link.
+    for pair, direction in enumerate(PAIRS):
+        hx, vy = direction[[horizontal, vertical]]
+        if abs(hx) + abs(vy) != np.abs(direction).sum():
+            continue
+        for reverse, sign in enumerate((-1, 1)):
+            sx, sy = hx*sign, vy*sign
+            for col in (0, 1):
+                for row in (0, 1):
+                    if 0 <= col+sx <= 1 and 0 <= row+sy <= 1:
+                        clear &= links[row:row+ny-1, col:col+nx-1, 2*pair+reverse] == 0
+    velocity = field[..., [horizontal, vertical]]
+    origin = np.array([axes[horizontal][0], axes[vertical][0]])
+    def sample(point):
+        pos = (point-origin)/dx
+        ix, iy = np.floor(pos).astype(int)
+        if not (0 <= ix < nx-1 and 0 <= iy < ny-1 and clear[iy, ix]):
+            return None
+        fx, fy = pos - [ix, iy]
+        lower = (1-fx)*velocity[iy, ix] + fx*velocity[iy, ix+1]
+        upper = (1-fx)*velocity[iy+1, ix] + fx*velocity[iy+1, ix+1]
+        return (1-fy)*lower + fy*upper
+
+    paths, heads, directions = [], [], []
+    for point in seeds:
+        path = [point]
+        remaining = duration
+        while remaining > 1e-8:
+            vel = sample(point)
+            if vel is None or np.linalg.norm(vel) < .01:
+                break
+            # m/s times ms gives mm. Bound spatial steps near tight turns.
+            dt = min(remaining, .2*dx/np.linalg.norm(vel))
+            mid = sample(point + vel*dt/2)
+            if mid is None:
+                break
+            end = point + mid*dt
+            if sample(end) is None:
+                break
+            path.append(end)
+            remaining -= dt
+            point = end
+        if len(path) > 1 and np.linalg.norm(path[-1]-path[0]) > .2*dx:
+            paths.append(path)
+            heads.append(path[-1])
+            directions.append(path[-1]-path[-2])
+    ax.add_collection(LineCollection(paths, linewidths=.65, colors='#252b32'))
+    if heads:
+        tips, directions = np.array(heads), np.array(directions)
+        unit = directions / np.linalg.norm(directions, axis=1)[:, None]
+        ax.quiver(*tips.T, *(unit*dx*.48).T, pivot='tip', angles='xy',
+                  scale_units='xy', scale=1, width=.0035, minlength=0, color='#252b32')
 
 
 def plot_section(ax, run, normal, requested, bounds, stride, limit):
@@ -38,9 +97,9 @@ def plot_section(ax, run, normal, requested, bounds, stride, limit):
                         vmin=-limit, vmax=limit)
     iy, ix = np.indices(solid.shape)
     arrows = fluid & (ix % stride == 0) & (iy % stride == 0)
-    ax.quiver(x[arrows], y[arrows], field[..., horizontal][arrows],
-              field[..., vertical][arrows], angles="xy", scale_units="xy",
-              scale=8 if normal == 0 else 3, width=.003, color="#252b32")
+    seeds = np.column_stack([x[arrows], y[arrows]])
+    draw_flow_arrows(ax, axes, field, solid, links, horizontal, vertical,
+                     seeds, dx, .30)
     for pair, direction in enumerate(PAIRS):
         if direction[normal]:
             continue
@@ -76,13 +135,13 @@ def main():
                                layout="constrained")
     for col, (name, folder) in enumerate(args.run):
         for row, (normal, coord, bounds, stride) in enumerate([
-                (0, args.x, args.vertical_bounds, 2), (2, args.z, args.horizontal_bounds, 7)]):
+                (0, args.x, args.vertical_bounds, 3), (2, args.z, args.horizontal_bounds, 7)]):
             ax = panels[row, col]
             im, actual = plot_section(ax, Path(folder), normal, coord, bounds, stride, args.pressure_limit)
             ax.set_title(f"{name}\n{'x' if row == 0 else 'z'} = {actual:g} mm")
             if col == 0:
                 ax.set_ylabel(('Height' if row == 0 else 'Downwind') + ' (mm)')
-    fig.suptitle("Mean pressure at fluid nodes and in-plane velocity arrows\n"
+    fig.suptitle("Mean pressure and curved flow arrows · 0.30 ms per trace (30 m/s → 9 mm)\n"
                  "Black dots show the wall positions used on in-plane lattice links.")
     fig.colorbar(im, ax=panels.ravel().tolist(), label="Mean gauge pressure (Pa)", shrink=.7)
     fig.savefig(args.output, dpi=180)
